@@ -1,0 +1,106 @@
+@props(['categories' => collect()])
+
+@php
+    /** @var \Illuminate\Support\Collection<int, \App\Models\Category> $categories */
+@endphp
+
+<header
+    x-data="{
+        scrolled: false,
+        mobileOpen: false,
+        searchOpen: false,
+        onScroll() {
+            this.scrolled = window.scrollY > 24;
+        }
+    }"
+    x-init="onScroll()"
+    @scroll.window="onScroll()"
+    class="sticky top-0 z-40"
+>
+    <nav
+        class="relative flex h-20 items-center justify-between px-5 transition-all duration-500 md:px-10"
+        :class="scrolled
+            ? 'bg-canvas/90 backdrop-blur-md hairline-b'
+            : 'bg-transparent'"
+        aria-label="Primary"
+    >
+        <div class="flex w-1/3 items-center gap-6">
+            <button
+                type="button"
+                class="text-xs uppercase tracking-eyebrow text-ink md:hidden"
+                @click="mobileOpen = !mobileOpen"
+                :aria-expanded="mobileOpen.toString()"
+                aria-controls="mobile-nav"
+            >
+                Menu
+            </button>
+
+            <div class="hidden items-center gap-6 md:flex">
+                @foreach ($categories->take(4) as $category)
+                    <a
+                        href="{{ route('collections.show', $category) }}"
+                        class="text-xs uppercase tracking-eyebrow text-ink/80 transition-colors duration-300 hover:text-accent"
+                    >
+                        {{ $category->name }}
+                    </a>
+                @endforeach
+            </div>
+        </div>
+
+        <a href="{{ route('home') }}" class="absolute left-1/2 -translate-x-1/2 font-display text-3xl tracking-display text-ink md:text-4xl">
+            LATAPA
+        </a>
+
+        <div class="flex w-1/3 items-center justify-end gap-4 md:gap-5">
+            <a href="{{ route('search') }}" class="text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent">
+                Search
+            </a>
+            @auth
+                <a href="{{ route('account.index') }}" class="hidden text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent sm:inline">
+                    Account
+                </a>
+            @else
+                <a href="{{ route('login') }}" class="hidden text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent sm:inline">
+                    Sign In
+                </a>
+            @endauth
+            <button
+                type="button"
+                class="text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent"
+                @click="$store.cart.toggle()"
+                aria-label="Open cart"
+            >
+                Bag
+                <span x-text="`(${$store.cart.count})`"></span>
+            </button>
+        </div>
+    </nav>
+
+    <div
+        id="mobile-nav"
+        x-show="mobileOpen"
+        x-transition.opacity.duration.300ms
+        x-cloak
+        class="border-t border-[rgba(28,27,26,0.08)] bg-canvas px-5 py-6 md:hidden"
+    >
+        <ul class="space-y-4">
+            @foreach ($categories as $category)
+                <li>
+                    <a href="{{ route('collections.show', $category) }}" class="font-display text-2xl text-ink" @click="mobileOpen = false">
+                        {{ $category->name }}
+                    </a>
+                </li>
+            @endforeach
+            <li><a href="{{ route('search') }}" class="text-sm uppercase tracking-eyebrow text-muted">Search</a></li>
+            <li><a href="{{ route('size-guide') }}" class="text-sm uppercase tracking-eyebrow text-muted">Size Guide</a></li>
+            <li><a href="{{ route('orders.track') }}" class="text-sm uppercase tracking-eyebrow text-muted">Track Order</a></li>
+            <li>
+                @auth
+                    <a href="{{ route('account.index') }}" class="text-sm uppercase tracking-eyebrow text-muted">Account</a>
+                @else
+                    <a href="{{ route('login') }}" class="text-sm uppercase tracking-eyebrow text-muted">Sign In</a>
+                @endauth
+            </li>
+        </ul>
+    </div>
+</header>

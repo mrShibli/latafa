@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Filament\Resources\Collections\Schemas;
+
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
+
+class CollectionForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema->components([
+            TextInput::make('name')
+                ->required()
+                ->live(onBlur: true)
+                ->afterStateUpdated(fn ($state, callable $set) => $set('slug', Str::slug((string) $state))),
+            TextInput::make('slug')->required()->unique(ignoreRecord: true),
+            Textarea::make('description')->columnSpanFull(),
+            FileUpload::make('hero_image')->image()->directory('collections'),
+            Toggle::make('is_published')->default(true),
+            DateTimePicker::make('starts_at'),
+            DateTimePicker::make('ends_at'),
+            Select::make('products')
+                ->relationship('products', 'name')
+                ->multiple()
+                ->searchable()
+                ->preload()
+                ->columnSpanFull(),
+            TextInput::make('meta_title'),
+            Textarea::make('meta_description')->columnSpanFull(),
+        ]);
+    }
+}

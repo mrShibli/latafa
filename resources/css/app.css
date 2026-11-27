@@ -1,0 +1,129 @@
+@import 'tailwindcss';
+@import 'lenis/dist/lenis.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
+
+@theme {
+    --color-canvas: #faf8f5;
+    --color-surface: #f2ede4;
+    --color-ink: #1c1b1a;
+    --color-muted: #6e6a66;
+    --color-accent: #8c6d46;
+    --font-display: 'Cormorant Garamond', ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+    html {
+        scroll-behavior: auto;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    body {
+        @apply bg-canvas text-ink font-sans antialiased;
+        font-weight: 400;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        @apply font-display;
+    }
+
+    ::selection {
+        background-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
+        color: var(--color-ink);
+    }
+}
+
+@layer utilities {
+    .hairline {
+        border: 1px solid rgba(28, 27, 26, 0.08);
+    }
+
+    .hairline-b {
+        border-bottom: 1px solid rgba(28, 27, 26, 0.08);
+    }
+
+    .hairline-t {
+        border-top: 1px solid rgba(28, 27, 26, 0.08);
+    }
+
+    .tracking-eyebrow {
+        letter-spacing: 0.15em;
+    }
+
+    .tracking-display {
+        letter-spacing: -0.02em;
+    }
+
+    .btn-primary {
+        @apply inline-flex w-full items-center justify-center bg-ink px-6 py-4 text-sm font-medium tracking-wide text-canvas transition-colors duration-500;
+        border-radius: 2px;
+    }
+
+    .btn-primary:hover {
+        @apply bg-accent;
+    }
+
+    .field-underline {
+        @apply w-full border-0 border-b border-ink/20 bg-transparent px-0 py-3 text-sm text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-accent;
+    }
+
+    .field-box {
+        @apply w-full border border-[rgba(28,27,26,0.08)] bg-canvas px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-accent;
+        border-radius: 2px;
+    }
+
+    .label-quiet {
+        @apply mb-2 block text-xs uppercase text-muted;
+        letter-spacing: 0.15em;
+    }
+}
+
+/* Quiet scrollbar for luxury feel */
+html.lenis,
+html.lenis body {
+    height: auto;
+}
+
+.lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+    overflow: hidden;
+}
+
+@keyframes latapaKenBurns {
+    from {
+        transform: scale(1) translate3d(0, 0, 0);
+    }
+    to {
+        transform: scale(1.08) translate3d(0, -1.5%, 0);
+    }
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(28, 27, 26, 0.18);
+    border-radius: 999px;
+}

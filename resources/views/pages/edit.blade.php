@@ -1,0 +1,29 @@
+@extends('layouts.app')
+
+@php
+    /** @var \App\Models\Collection $collection */
+    /** @var \Illuminate\Support\Collection<int, \App\Models\Product> $products */
+@endphp
+
+@push('meta')
+    <x-seo.meta
+        :title="$collection->meta_title ?: $collection->name"
+        :description="$collection->meta_description ?: $collection->description"
+        :canonical="route('edits.show', $collection)"
+        :image="$collection->hero_image"
+    />
+@endpush
+
+@section('content')
+    <section class="mx-auto max-w-7xl px-5 py-16 md:px-10 md:py-24">
+        <p class="text-xs uppercase tracking-eyebrow text-muted">Edit</p>
+        <h1 class="mt-4 font-display text-5xl tracking-display">{{ $collection->name }}</h1>
+        @if ($collection->description)
+            <p class="mt-5 max-w-2xl text-sm text-muted">{{ $collection->description }}</p>
+        @endif
+
+        <div class="mt-16">
+            @include('partials.product-grid', ['products' => $products])
+        </div>
+    </section>
+@endsection
