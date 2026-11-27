@@ -24,10 +24,10 @@
             : 'bg-transparent'"
         aria-label="Primary"
     >
-        <div class="flex w-1/3 items-center gap-6">
+        <div class="flex min-w-0 flex-1 items-center pr-8 lg:pr-12">
             <button
                 type="button"
-                class="text-xs uppercase tracking-eyebrow text-ink md:hidden"
+                class="whitespace-nowrap text-xs uppercase tracking-eyebrow text-ink md:hidden"
                 @click="mobileOpen = !mobileOpen"
                 :aria-expanded="mobileOpen.toString()"
                 aria-controls="mobile-nav"
@@ -35,11 +35,11 @@
                 Menu
             </button>
 
-            <div class="hidden items-center gap-6 md:flex">
+            <div class="hidden items-center gap-4 whitespace-nowrap lg:gap-6 md:flex">
                 @foreach ($categories->take(4) as $category)
                     <a
                         href="{{ route('collections.show', $category) }}"
-                        class="text-xs uppercase tracking-eyebrow text-ink/80 transition-colors duration-300 hover:text-accent"
+                        class="shrink-0 whitespace-nowrap text-xs uppercase tracking-eyebrow text-ink/80 transition-colors duration-300 hover:text-accent"
                     >
                         {{ $category->name }}
                     </a>
@@ -51,22 +51,22 @@
             LATAPA
         </a>
 
-        <div class="flex w-1/3 items-center justify-end gap-4 md:gap-5">
-            <a href="{{ route('search') }}" class="text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent">
+        <div class="flex min-w-0 flex-1 items-center justify-end gap-4 whitespace-nowrap md:gap-5">
+            <a href="{{ route('search') }}" class="shrink-0 whitespace-nowrap text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent">
                 Search
             </a>
             @auth
-                <a href="{{ route('account.index') }}" class="hidden text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent sm:inline">
+                <a href="{{ route('account.index') }}" class="hidden shrink-0 whitespace-nowrap text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent sm:inline">
                     Account
                 </a>
             @else
-                <a href="{{ route('login') }}" class="hidden text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent sm:inline">
+                <a href="{{ route('login') }}" class="hidden shrink-0 whitespace-nowrap text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent sm:inline">
                     Sign In
                 </a>
             @endauth
             <button
                 type="button"
-                class="text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent"
+                class="shrink-0 whitespace-nowrap text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent"
                 @click="$store.cart.toggle()"
                 aria-label="Open cart"
             >
