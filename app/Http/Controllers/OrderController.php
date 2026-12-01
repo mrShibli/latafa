@@ -3,13 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class OrderController extends Controller
 {
-    public function success(Order $order): View
+    public function success(Order $order): View|RedirectResponse
     {
+        $tokenKey = 'order_placed_'.$order->number;
+
+        if (! session()->pull($tokenKey)) {
+            return redirect()
+                ->route('orders.track', ['number' => $order->number, 'phone' => $order->phone])
+                ->with('status', __('Enter your phone to view this order.'));
+        }
+
         $order->load('items');
 
         return view('pages.order-success', [
@@ -17,11 +26,13 @@ class OrderController extends Controller
         ]);
     }
 
-    public function trackForm(): View
+    public function trackForm(Request $request): View
     {
         return view('pages.track-order', [
             'order' => null,
             'error' => null,
+            'number' => $request->query('number'),
+            'phone' => $request->query('phone'),
         ]);
     }
 

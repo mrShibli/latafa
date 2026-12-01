@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ app()->getLocale() === 'bn' ? 'bn' : 'en' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,17 +9,19 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('partials.seo-head')
     <x-meta-pixel />
+    @stack('jsonld')
 </head>
 <body class="min-h-screen bg-canvas text-ink"
       x-data
-      x-init="typeof latapaTrack === 'function' && latapaTrack('InitiateCheckout')">
+      x-init="typeof latafaTrack === 'function' && latafaTrack('InitiateCheckout')">
     <header class="hairline-b">
         <div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 md:px-10">
             <a href="{{ route('home') }}" class="text-xs uppercase tracking-eyebrow text-muted transition-colors hover:text-accent">
                 Continue Shopping
             </a>
-            <a href="{{ route('home') }}" class="font-display text-3xl tracking-display">LATAPA</a>
+            <a href="{{ route('home') }}" class="font-display text-3xl tracking-display">LATAFA</a>
             <span class="w-28 text-right text-xs uppercase tracking-eyebrow text-muted">Secure Checkout</span>
         </div>
     </header>
@@ -27,5 +29,8 @@
     <main>
         @yield('content')
     </main>
+
+    {!! $seoSettings['body_scripts'] ?? '' !!}
+    @stack('scripts')
 </body>
 </html>

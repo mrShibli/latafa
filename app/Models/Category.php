@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Concerns\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,10 +14,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Category extends Model
 {
+    use HasLocalizedAttributes;
+
     protected $fillable = [
         'name',
+        'name_bn',
         'slug',
         'description',
+        'description_bn',
         'image',
         'banner_image',
         'sort_order',
@@ -25,7 +30,9 @@ class Category extends Model
         'show_on_home',
         'collection_settings',
         'meta_title',
+        'meta_title_bn',
         'meta_description',
+        'meta_description_bn',
         'og_image',
     ];
 

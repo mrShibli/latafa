@@ -14,6 +14,8 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\StockAlertController;
+use App\Http\Controllers\Webhooks\PathaoWebhookController;
+use App\Http\Controllers\Webhooks\SteadfastWebhookController;
 use App\Http\Controllers\WishlistController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,10 +41,15 @@ Route::get('/about', [PageController::class, 'about'])->name('about');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
 Route::post('/contact', [PageController::class, 'contactSubmit'])->name('contact.submit');
 Route::get('/faq', [PageController::class, 'faq'])->name('faq');
+Route::get('/wholesale', [PageController::class, 'wholesale'])->name('wholesale');
+Route::post('/wholesale', [PageController::class, 'wholesaleSubmit'])->name('wholesale.submit');
 Route::get('/policies/{slug}', [PageController::class, 'policy'])->name('policies.show');
 
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('/sitemaps/{file}', [SeoController::class, 'sitemapChunk'])
+    ->where('file', 'sitemap-[a-z0-9]+-[0-9]+\.xml')
+    ->name('sitemap.chunk');
 Route::get('/feeds/facebook-catalog.csv', [SeoController::class, 'facebookCatalog'])->name('feeds.facebook');
 
 Route::middleware('guest')->group(function () {
@@ -64,3 +71,6 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::post('/stock-alerts/{product:slug}', [StockAlertController::class, 'store'])->name('stock-alerts.store');
+
+Route::post('/webhooks/pathao', PathaoWebhookController::class)->name('webhooks.pathao');
+Route::post('/webhooks/steadfast', SteadfastWebhookController::class)->name('webhooks.steadfast');

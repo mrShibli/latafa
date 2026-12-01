@@ -15,10 +15,13 @@ class PageForm
     {
         return $schema->components([
             TextInput::make('slug')->required()->unique(ignoreRecord: true),
-            TextInput::make('title')->required(),
+            TextInput::make('title')->label('Title (EN)')->required(),
+            TextInput::make('title_bn')->label('Title (BN)')->helperText('Optional Bangla'),
             Toggle::make('is_published')->default(true),
-            TextInput::make('meta_title'),
-            Textarea::make('meta_description')->columnSpanFull(),
+            TextInput::make('meta_title')->label('Meta title (EN)'),
+            TextInput::make('meta_title_bn')->label('Meta title (BN)'),
+            Textarea::make('meta_description')->label('Meta description (EN)')->columnSpanFull(),
+            Textarea::make('meta_description_bn')->label('Meta description (BN)')->columnSpanFull(),
             FileUpload::make('og_image')->image()->directory('seo'),
             Repeater::make('sections')
                 ->relationship()
@@ -39,7 +42,7 @@ class PageForm
 
                             return is_array($decoded) ? $decoded : [];
                         })
-                        ->helperText('JSON object. Home hero example: {"eyebrow":"…","title":"LATAPA","subtitle":"…","cta_label":"Explore","cta_url":"/collections/festive-edit","image":"/images/lookbook/hero.webp"}'),
+                        ->helperText('JSON object. Home hero example: {"eyebrow":"…","title":"Latafa","subtitle":"…","cta_label":"Explore","cta_url":"/collections/festive-edit","image":"/images/lookbook/hero.webp"}'),
                 ])
                 ->columnSpanFull()
                 ->collapsible()

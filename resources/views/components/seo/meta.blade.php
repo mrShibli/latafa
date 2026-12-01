@@ -6,19 +6,53 @@
     'type' => 'website',
     'price' => null,
     'currency' => 'BDT',
+    'robots' => 'index,follow',
 ])
 
 @php
-    $pageTitle = $title.' | Latapa';
+    /** @var array<string, mixed> $siteSettings */
+    /** @var array<string, mixed> $seoSettings */
+    $siteSettings = $siteSettings ?? [];
+    $seoSettings = $seoSettings ?? [];
+
+    $brand = trim((string) ($siteSettings['brand_name'] ?? 'Latafa'));
+    $brandLabel = $brand !== '' ? $brand : 'Latafa';
+    $titleText = trim((string) $title);
+    $suffix = ' | '.$brandLabel;
+    $pageTitle = \Illuminate\Support\Str::endsWith(\Illuminate\Support\Str::lower($titleText), \Illuminate\Support\Str::lower($brandLabel))
+        ? $titleText
+        : $titleText.$suffix;
+
     $canonicalUrl = $canonical ?? url()->current();
-    $ogImage = $image ? url($image) : url('/images/products/noor-garden-front.webp');
+
+    $defaultOg = $seoSettings['default_og'] ?? null;
+    if (is_string($defaultOg) && $defaultOg !== '' && ! str_starts_with($defaultOg, '/') && ! str_starts_with($defaultOg, 'http')) {
+        $defaultOg = '/storage/'.$defaultOg;
+    }
+
+    $ogImageSource = $image ?: ($defaultOg ?: '/images/lookbook/hero.webp');
+    $ogImage = str_starts_with((string) $ogImageSource, 'http')
+        ? $ogImageSource
+        : url($ogImageSource);
+
+    $googleVerification = trim((string) ($seoSettings['google_site_verification'] ?? ''));
+    $bingVerification = trim((string) ($seoSettings['bing_site_verification'] ?? ''));
 @endphp
 
 <title>{{ $pageTitle }}</title>
 <meta name="description" content="{{ $description }}">
+<meta name="robots" content="{{ $robots }}">
 <link rel="canonical" href="{{ $canonicalUrl }}">
 
-<meta property="og:site_name" content="Latapa">
+@if ($googleVerification !== '')
+    <meta name="google-site-verification" content="{{ $googleVerification }}">
+@endif
+@if ($bingVerification !== '')
+    <meta name="msvalidate.01" content="{{ $bingVerification }}">
+@endif
+
+<meta property="og:site_name" content="{{ $brandLabel }}">
+<meta property="og:locale" content="en_BD">
 <meta property="og:type" content="{{ $type }}">
 <meta property="og:title" content="{{ $pageTitle }}">
 <meta property="og:description" content="{{ $description }}">

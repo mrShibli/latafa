@@ -1,7 +1,7 @@
 @extends('layouts.auth')
 
 @push('meta')
-    <x-seo.meta title="Create Account" description="Create your Latapa account for orders and saved measurements." :canonical="route('register')" />
+    <x-seo.meta title="Create Account" description="Create your Latafa account for orders and saved measurements." :canonical="route('register')" robots="noindex,nofollow" />
 @endpush
 
 @section('content')
@@ -28,11 +28,13 @@
             <div>
                 <label class="label-quiet" for="password">Password</label>
                 <input id="password" name="password" type="password" required class="field-underline">
+                @error('password') <p class="mt-2 text-sm text-accent">{{ $message }}</p> @enderror
             </div>
             <div>
                 <label class="label-quiet" for="password_confirmation">Confirm Password</label>
                 <input id="password_confirmation" name="password_confirmation" type="password" required class="field-underline">
             </div>
+            @error('name') <p class="text-sm text-accent">{{ $message }}</p> @enderror
             <button type="submit" class="btn-primary">Create Account</button>
         </form>
 

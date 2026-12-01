@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ app()->getLocale() === 'bn' ? 'bn' : 'en' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,13 +16,13 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-    {!! $seoSettings['head_scripts'] ?? '' !!}
+    @include('partials.seo-head')
     <x-meta-pixel />
     @stack('jsonld')
 </head>
 <body class="min-h-screen bg-canvas text-ink">
     <script>
-        window.__LATAPA_CART__ = @json($cartItems ?? []);
+        window.__LATAFA_CART__ = @json($cartItems ?? []);
     </script>
 
     @unless (! empty($hideChrome))
@@ -31,6 +31,13 @@
     @endunless
 
     <main>
+        @if (session('status'))
+            <div class="mx-auto max-w-7xl px-5 pt-6 md:px-10" role="status">
+                <p class="border border-[rgba(28,27,26,0.08)] bg-surface px-5 py-3 text-sm text-ink">
+                    {{ session('status') }}
+                </p>
+            </div>
+        @endif
         @yield('content')
     </main>
 

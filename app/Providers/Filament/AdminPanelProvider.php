@@ -3,7 +3,9 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\ManageDeliveryGateways;
 use App\Filament\Pages\ManageSettings;
+use App\Filament\Pages\ManageSitemapTools;
 use App\Filament\Widgets\StatsOverview;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -29,7 +31,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->brandName('LATAPA')
+            ->brandName('Latafa')
             ->colors([
                 'primary' => Color::hex('#8C6D46'),
                 'gray' => Color::Zinc,
@@ -39,6 +41,8 @@ class AdminPanelProvider extends PanelProvider
             ->pages([
                 Dashboard::class,
                 ManageSettings::class,
+                ManageSitemapTools::class,
+                ManageDeliveryGateways::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([

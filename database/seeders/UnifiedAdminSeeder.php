@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Coupon;
 use App\Models\Fabric;
 use App\Models\Page;
 use App\Models\PageSection;
@@ -62,25 +63,32 @@ class UnifiedAdminSeeder extends Seeder
                 'is_unstitched_available' => true,
                 'enabled_sizes' => ['XS', 'S', 'M', 'L', 'XL'],
                 'published_at' => now(),
-                'primary_image_alt' => $product->primary_image_alt ?: ($product->name.' — Latapa'),
+                'primary_image_alt' => $product->primary_image_alt ?: ($product->name.' by Latafa'),
             ]);
         });
 
         $pages = [
-            'home' => 'Home',
-            'about' => 'About Latapa',
-            'contact' => 'Contact',
-            'size-guide' => 'Size Guide',
-            'faq' => 'FAQ',
-            'policy-delivery-returns' => 'Delivery & Returns',
-            'policy-privacy' => 'Privacy Policy',
-            'policy-terms' => 'Terms & Conditions',
+            'home' => ['Home', 'হোম'],
+            'about' => ['About Latafa', 'লাতাফা সম্পর্কে'],
+            'contact' => ['Contact', 'যোগাযোগ'],
+            'size-guide' => ['Size Guide', 'সাইজ গাইড'],
+            'faq' => ['FAQ', 'প্রশ্নোত্তর'],
+            'wholesale' => ['Wholesale', 'হোলসেল'],
+            'policy-delivery-returns' => ['Delivery & Returns', 'ডেলিভারি ও রিটার্ন'],
+            'policy-privacy' => ['Privacy Policy', 'প্রাইভেসি পলিসি'],
+            'policy-terms' => ['Terms & Conditions', 'শর্তাবলি'],
         ];
 
-        foreach ($pages as $slug => $title) {
+        foreach ($pages as $slug => [$title, $titleBn]) {
             $page = Page::query()->updateOrCreate(
                 ['slug' => $slug],
-                ['title' => $title, 'is_published' => true, 'meta_title' => $title]
+                [
+                    'title' => $title,
+                    'title_bn' => $titleBn,
+                    'is_published' => true,
+                    'meta_title' => $title,
+                    'meta_title_bn' => $titleBn,
+                ]
             );
 
             if ($slug === 'home') {
@@ -90,10 +98,14 @@ class UnifiedAdminSeeder extends Seeder
                         'sort_order' => 1,
                         'is_visible' => true,
                         'content' => [
-                            'eyebrow' => 'Pakistani Atelier · Est. Quiet Luxury',
-                            'title' => 'LATAPA',
-                            'subtitle' => 'Editorial ethnic wear and pret—warm, tactile, and made for considered dressing.',
+                            'eyebrow' => 'Women\'s fashion · Designed in Bangladesh',
+                            'eyebrow_bn' => 'উইমেনস ফ্যাশন · বাংলাদেশে ডিজাইন',
+                            'title' => 'LATAFA',
+                            'title_bn' => 'LATAFA',
+                            'subtitle' => 'Elegant ethnic and festive wear. Design, fabric, and price held in balance.',
+                            'subtitle_bn' => 'এলিগ্যান্ট এথনিক ও ফেস্টিভ ওয়্যার। ডিজাইন, ফ্যাব্রিক আর দামের ভারসাম্য।',
                             'cta_label' => 'Explore the Edit',
+                            'cta_label_bn' => 'এডিট দেখুন',
                             'cta_url' => '/collections/festive-edit',
                             'image' => '/images/lookbook/hero.webp',
                         ],
@@ -104,8 +116,10 @@ class UnifiedAdminSeeder extends Seeder
                     [
                         'sort_order' => 2,
                         'content' => [
-                            'title' => 'Lookbook',
-                            'subtitle' => 'Muted vertical studies of drape, texture, and light.',
+                            'title' => 'Featured pieces',
+                            'title_bn' => 'নির্বাচিত পিস',
+                            'subtitle' => 'Pieces chosen for silhouette, fabric hand-feel, and occasion.',
+                            'subtitle_bn' => 'সিলুয়েট, ফ্যাব্রিক আর উপলক্ষ মাথায় রেখে বেছে নেওয়া পিস।',
                         ],
                     ]
                 );
@@ -116,9 +130,12 @@ class UnifiedAdminSeeder extends Seeder
                     ['page_id' => $page->getKey(), 'key' => 'manifesto'],
                     [
                         'content' => [
-                            'eyebrow' => 'Our Manifesto',
-                            'title' => 'Quiet luxury, rooted in craft.',
-                            'body' => 'Latapa brings authentic Pakistani craftsmanship and accessible luxury—starting from BDT 1,500+—to Bangladeshi women.',
+                            'eyebrow' => 'Who we are',
+                            'eyebrow_bn' => 'আমাদের পরিচয়',
+                            'title' => 'Distinct design, honest fabric, fair price.',
+                            'title_bn' => 'স্বতন্ত্র ডিজাইন, মানসম্মত ফ্যাব্রিক, ন্যায্য দাম।',
+                            'body' => 'Latafa is a women\'s fashion brand. We design, source, and make premium ethnic and festive collections in Bangladesh.',
+                            'body_bn' => 'লাতাফা একটি উইমেনস ফ্যাশন ব্র্যান্ড। আমরা বাংলাদেশেই ডিজাইন, সোর্সিং ও তৈরির মাধ্যমে প্রিমিয়াম এথনিক ও ফেস্টিভ কালেকশন গড়ে তুলি।',
                         ],
                     ]
                 );
@@ -130,8 +147,18 @@ class UnifiedAdminSeeder extends Seeder
                     [
                         'content' => [
                             'items' => [
-                                ['q' => 'Do you offer COD?', 'a' => 'Yes, Cash on Delivery is available across Bangladesh.'],
-                                ['q' => 'Can I get custom stitching?', 'a' => 'Many pieces offer custom stitching with size selection at checkout.'],
+                                [
+                                    'q' => 'Do you offer COD?',
+                                    'q_bn' => 'ক্যাশ অন ডেলিভারি আছে?',
+                                    'a' => 'Yes. Cash on Delivery is available across Bangladesh.',
+                                    'a_bn' => 'হ্যাঁ। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি আছে।',
+                                ],
+                                [
+                                    'q' => 'Can I get custom stitching?',
+                                    'q_bn' => 'কাস্টম স্টিচিং করা যায়?',
+                                    'a' => 'Many pieces offer stitching with size selection at checkout.',
+                                    'a_bn' => 'অনেক পিসে চেকআউটে সাইজ বেছে স্টিচিং নেওয়া যায়।',
+                                ],
                             ],
                         ],
                     ]
@@ -143,12 +170,33 @@ class UnifiedAdminSeeder extends Seeder
                     ['page_id' => $page->getKey(), 'key' => 'intro'],
                     [
                         'content' => [
-                            'eyebrow' => 'Concierge',
-                            'title' => 'We’re here before you buy—and after.',
-                            'body' => 'Ask for real fabric videos, stitching advice, or order help.',
+                            'eyebrow' => 'Client care',
+                            'eyebrow_bn' => 'ক্লায়েন্ট কেয়ার',
+                            'title' => 'Ask before you buy, and after.',
+                            'title_bn' => 'কেনার আগেও, পরেও জিজ্ঞাসা করুন।',
+                            'body' => 'Fabric details, stitching help, or order support. We reply within one business day.',
+                            'body_bn' => 'ফ্যাব্রিক, স্টিচিং বা অর্ডার সাপোর্ট। এক কর্মদিবসের মধ্যে জবাব দিই।',
                         ],
                     ]
                 );
+            }
+
+            if ($slug === 'wholesale') {
+                PageSection::query()->updateOrCreate(
+                    ['page_id' => $page->getKey(), 'key' => 'intro'],
+                    [
+                        'content' => [
+                            'title' => 'Wholesale with Latafa',
+                            'title_bn' => 'লাতাফার হোলসেল',
+                            'body' => 'Bangladesh-designed ethnic and festive collections for boutiques and retailers. Email wholesale@latafa.com for pricing and MOQ.',
+                            'body_bn' => 'বাটিক ও রিটেইলারদের জন্য বাংলাদেশে ডিজাইন করা এথনিক ও ফেস্টিভ কালেকশন। মূল্য ও মোকের জন্য wholesale@latafa.com এ লিখুন।',
+                        ],
+                    ]
+                );
+                $page->update([
+                    'meta_description' => 'Wholesale partnership with Latafa for boutiques and retailers in Bangladesh.',
+                    'meta_description_bn' => 'বাংলাদেশের বাটিক ও রিটেইলারদের জন্য লাতাফা হোলসেল পার্টনারশিপ।',
+                ]);
             }
 
             if (str_starts_with($slug, 'policy-')) {
@@ -158,13 +206,19 @@ class UnifiedAdminSeeder extends Seeder
                         ['id' => 'cod', 'heading' => 'Cash on Delivery', 'body' => 'COD available nationwide with call/SMS confirmation for high-value orders.'],
                         ['id' => 'open-box', 'heading' => 'Open-Box Inspection', 'body' => 'Inspect with courier present; refuse defects and contact concierge within 24 hours.'],
                         ['id' => 'exchanges', 'heading' => 'Exchanges', 'body' => 'Ready-to-wear size exchanges within 7 days if unused with tags.'],
-                        ['id' => 'returns', 'heading' => 'Returns', 'body' => 'Custom-stitched garments are generally non-returnable except atelier defects.'],
+                        [
+                            'id' => 'returns',
+                            'heading' => 'Returns',
+                            'heading_bn' => 'রিটার্ন',
+                            'body' => 'We accept returns. Unstitched and ready-to-wear pieces can be returned within 7 days if unused with tags. Custom-stitched pieces can also be returned when there is a clear size or atelier issue; contact us within 48 hours of delivery.',
+                            'body_bn' => 'আমরা রিটার্ন নিই। আনস্টিচড ও রেডি-টু-ওয়্যার পিস ট্যাগসহ অব্যবহৃত অবস্থায় ৭ দিনের মধ্যে ফেরত দেওয়া যায়। কাস্টম-স্টিচড পিসে সাইজ বা অ্যাটেলিয়ে সমস্যা থাকলে ডেলিভারির ৪৮ ঘণ্টার মধ্যে যোগাযোগ করলে রিটার্ন নেওয়া হয়।',
+                        ],
                     ],
                     'policy-privacy' => [
                         ['id' => 'collect', 'heading' => 'Information We Collect', 'body' => 'Name, phone, address, and order details for fulfilment.'],
                         ['id' => 'use', 'heading' => 'How We Use Data', 'body' => 'Fulfilment, concierge, and service messages.'],
                         ['id' => 'sharing', 'heading' => 'Sharing', 'body' => 'Only with couriers/payment partners as needed. We do not sell data.'],
-                        ['id' => 'rights', 'heading' => 'Your Rights', 'body' => 'Request access or deletion via hello@latapa.com.'],
+                        ['id' => 'rights', 'heading' => 'Your Rights', 'body' => 'Request access or deletion via hello@latafa.com.'],
                     ],
                     'policy-terms' => [
                         ['id' => 'orders', 'heading' => 'Orders', 'body' => 'Placing an order is an offer to purchase.'],
@@ -194,14 +248,14 @@ class UnifiedAdminSeeder extends Seeder
         ]);
 
         Setting::setMany('general', [
-            'brand_name' => 'LATAPA',
+            'brand_name' => 'Latafa',
             'announcement' => 'Complimentary atelier consultation on festive orders',
             'announcement_enabled' => true,
             'whatsapp' => '8801700000000',
             'phone' => '+880 9611-900000',
-            'email' => 'hello@latapa.com',
+            'email' => 'hello@latafa.com',
             'hours' => 'Sat–Thu · 11:00 AM – 7:00 PM',
-            'copyright' => '© '.date('Y').' Latapa. All rights reserved.',
+            'copyright' => '© '.date('Y').' Latafa. All rights reserved.',
         ]);
 
         Setting::setMany('auth', [
@@ -209,8 +263,8 @@ class UnifiedAdminSeeder extends Seeder
             'facebook_login' => false,
         ]);
 
-        \App\Models\Coupon::query()->updateOrCreate(
-            ['code' => 'LATAPA10'],
+        Coupon::query()->updateOrCreate(
+            ['code' => 'LATAFA10'],
             [
                 'type' => 'percent',
                 'value' => 10,

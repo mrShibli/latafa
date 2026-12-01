@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Http\Controllers\SeoController;
 use App\Models\Setting;
 use App\Support\StaffAccess;
 use BackedEnum;
@@ -54,14 +55,14 @@ class ManageSettings extends Page
         $seo = Setting::group('seo');
 
         $this->form->fill([
-            'brand_name' => $general['brand_name'] ?? 'LATAPA',
+            'brand_name' => $general['brand_name'] ?? 'Latafa',
             'announcement' => $general['announcement'] ?? 'Complimentary atelier consultation on festive orders',
             'announcement_enabled' => $general['announcement_enabled'] ?? true,
             'whatsapp' => $general['whatsapp'] ?? '8801700000000',
             'phone' => $general['phone'] ?? '+880 9611-900000',
-            'email' => $general['email'] ?? 'hello@latapa.com',
+            'email' => $general['email'] ?? 'hello@latafa.com',
             'hours' => $general['hours'] ?? 'Sat–Thu · 11:00 AM – 7:00 PM',
-            'copyright' => $general['copyright'] ?? ('© '.date('Y').' Latapa. All rights reserved.'),
+            'copyright' => $general['copyright'] ?? ('© '.date('Y').' Latafa. All rights reserved.'),
             'logo' => $general['logo'] ?? null,
             'favicon' => $general['favicon'] ?? null,
             'instagram' => $general['instagram'] ?? '',
@@ -86,7 +87,7 @@ class ManageSettings extends Page
             'instruction_bkash' => $checkout['instruction_bkash'] ?? 'Pay via bKash before dispatch. Instructions sent by SMS.',
             'instruction_nagad' => $checkout['instruction_nagad'] ?? 'Pay via Nagad before dispatch. Instructions sent by SMS.',
             'instruction_card' => $checkout['instruction_card'] ?? 'Visa / Mastercard. Confirmation required before packing.',
-            'notify_order_placed' => $notifications['notify_order_placed'] ?? 'Your Latapa order {{order_number}} has been received.',
+            'notify_order_placed' => $notifications['notify_order_placed'] ?? 'Your Latafa order {{order_number}} has been received.',
             'notify_shipped' => $notifications['notify_shipped'] ?? 'Your order {{order_number}} is on the way.',
             'notify_delivered' => $notifications['notify_delivered'] ?? 'Your order {{order_number}} was delivered. Thank you.',
             'notify_cancelled' => $notifications['notify_cancelled'] ?? 'Your order {{order_number}} was cancelled.',
@@ -95,7 +96,9 @@ class ManageSettings extends Page
             'default_og' => $seo['default_og'] ?? null,
             'head_scripts' => $seo['head_scripts'] ?? '',
             'body_scripts' => $seo['body_scripts'] ?? '',
-            'robots' => $seo['robots'] ?? "User-agent: *\nAllow: /\nSitemap: /sitemap.xml",
+            'robots' => $seo['robots'] ?? SeoController::defaultRobots(),
+            'google_site_verification' => $seo['google_site_verification'] ?? '',
+            'bing_site_verification' => $seo['bing_site_verification'] ?? '',
             'pixel_id' => $seo['pixel_id'] ?? '',
             'capi_token' => $seo['capi_token'] ?? '',
             'capi_test_code' => $seo['capi_test_code'] ?? '',
@@ -168,10 +171,28 @@ class ManageSettings extends Page
                     Toggle::make('facebook_login')->helperText('Requires FACEBOOK_CLIENT_ID / SECRET in .env'),
                 ])->columns(2),
                 Tab::make('SEO & Ads')->schema([
-                    FileUpload::make('default_og')->image()->directory('seo'),
-                    Textarea::make('head_scripts')->rows(4)->columnSpanFull(),
-                    Textarea::make('body_scripts')->rows(4)->columnSpanFull(),
-                    Textarea::make('robots')->rows(5)->columnSpanFull(),
+                    FileUpload::make('default_og')
+                        ->image()
+                        ->directory('seo')
+                        ->helperText('Fallback Open Graph image when a page has no custom image.'),
+                    TextInput::make('google_site_verification')
+                        ->label('Google site verification')
+                        ->helperText('Content value from Google Search Console meta tag.'),
+                    TextInput::make('bing_site_verification')
+                        ->label('Bing site verification')
+                        ->helperText('Content value from Bing Webmaster Tools meta tag.'),
+                    Textarea::make('head_scripts')
+                        ->rows(4)
+                        ->columnSpanFull()
+                        ->helperText('Scripts injected before </head> — GTM, GA4, or other verification snippets.'),
+                    Textarea::make('body_scripts')
+                        ->rows(4)
+                        ->columnSpanFull()
+                        ->helperText('Scripts injected before </body> — GTM noscript, chat widgets, etc.'),
+                    Textarea::make('robots')
+                        ->rows(8)
+                        ->columnSpanFull()
+                        ->helperText('Served at /robots.txt. Include Disallow rules for private paths and an absolute Sitemap URL.'),
                     TextInput::make('pixel_id')->label('Meta Pixel ID'),
                     TextInput::make('capi_token')->label('CAPI access token')->password(),
                     TextInput::make('capi_test_code'),
@@ -207,7 +228,7 @@ class ManageSettings extends Page
         $data = $this->form->getState();
 
         Setting::setMany('general', [
-            'brand_name' => $data['brand_name'] ?? 'LATAPA',
+            'brand_name' => $data['brand_name'] ?? 'Latafa',
             'announcement' => $data['announcement'] ?? '',
             'announcement_enabled' => (bool) ($data['announcement_enabled'] ?? false),
             'whatsapp' => $data['whatsapp'] ?? '',
@@ -256,6 +277,8 @@ class ManageSettings extends Page
             'head_scripts' => $data['head_scripts'] ?? '',
             'body_scripts' => $data['body_scripts'] ?? '',
             'robots' => $data['robots'] ?? '',
+            'google_site_verification' => $data['google_site_verification'] ?? '',
+            'bing_site_verification' => $data['bing_site_verification'] ?? '',
             'pixel_id' => $data['pixel_id'] ?? '',
             'capi_token' => $data['capi_token'] ?? '',
             'capi_test_code' => $data['capi_test_code'] ?? '',

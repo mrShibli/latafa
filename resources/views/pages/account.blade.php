@@ -7,10 +7,21 @@
     /** @var \Illuminate\Support\Collection<int, \App\Models\Wishlist> $wishlists */
     /** @var \App\Models\Address|null $address */
     /** @var \App\Models\Measurement|null $measurement */
+    $accountHeading = match ($tab) {
+        'wishlist' => 'Wishlist',
+        'addresses' => 'Saved Addresses',
+        'measurements' => 'Custom Measurements',
+        default => 'My Orders',
+    };
 @endphp
 
 @push('meta')
-    <x-seo.meta title="My Account" description="Manage Latapa orders, addresses, and custom measurements." :canonical="route('account.index')" />
+    <x-seo.meta
+        title="My Account"
+        description="Manage Latafa orders, addresses, and custom measurements."
+        :canonical="route('account.index')"
+        robots="noindex,nofollow"
+    />
 @endpush
 
 @section('content')
@@ -34,8 +45,9 @@
                 <p class="mb-8 text-sm text-accent">{{ session('status') }}</p>
             @endif
 
+            <h1 class="font-display text-4xl tracking-display">{{ $accountHeading }}</h1>
+
             @if ($tab === 'orders')
-                <h1 class="font-display text-4xl tracking-display">My Orders</h1>
                 @if ($orders->isEmpty())
                     <p class="mt-8 text-sm text-muted">No orders yet. Explore the latest edit when you’re ready.</p>
                     <a href="{{ route('home') }}" class="mt-6 inline-flex text-xs uppercase tracking-eyebrow underline underline-offset-4 hover:text-accent">Shop Now</a>
@@ -67,23 +79,21 @@
                                             <p class="text-muted">BDT {{ number_format($item->lineTotal()) }}</p>
                                         </div>
                                     @endforeach
-                                    <a href="{{ route('orders.track') }}?number={{ urlencode($order->number) }}" class="inline-flex text-xs uppercase tracking-eyebrow text-accent underline underline-offset-4">Track Order</a>
+                                    <a href="{{ route('orders.track', ['number' => $order->number, 'phone' => $order->phone]) }}" class="inline-flex text-xs uppercase tracking-eyebrow text-accent underline underline-offset-4">{{ __('Track Order') }}</a>
                                 </div>
                             </div>
                         @endforeach
                     </div>
                 @endif
             @elseif ($tab === 'wishlist')
-                <h1 class="font-display text-4xl tracking-display">Wishlist</h1>
                 @if (($wishlists ?? collect())->isEmpty())
-                    <p class="mt-8 text-sm text-muted">No saved pieces yet. Heart items from a product page to collect them here.</p>
+                    <p class="mt-8 text-sm text-muted">{{ __('No saved pieces yet. Save items from a product page to collect them here.') }}</p>
                 @else
                     <div class="mt-12">
                         @include('partials.product-grid', ['products' => $wishlists->pluck('product')->filter()])
                     </div>
                 @endif
             @elseif ($tab === 'addresses')
-                <h1 class="font-display text-4xl tracking-display">Saved Addresses</h1>
                 <div class="mt-10 space-y-6">
                     @forelse ($addresses as $address)
                         <div class="border border-[rgba(28,27,26,0.08)] bg-surface px-5 py-5">
@@ -101,36 +111,38 @@
                     <h2 class="font-display text-2xl">Add Address</h2>
                     <div>
                         <label class="label-quiet" for="label">Label</label>
-                        <input id="label" name="label" class="field-box" value="Home" required>
+                        <input id="label" name="label" class="field-box" value="{{ old('label', 'Home') }}" required>
+                        @error('label') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label class="label-quiet" for="recipient_name">Recipient Name</label>
-                        <input id="recipient_name" name="recipient_name" class="field-box" value="{{ $user->name }}" required>
+                        <input id="recipient_name" name="recipient_name" class="field-box" value="{{ old('recipient_name', $user->name) }}" required>
+                        @error('recipient_name') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label class="label-quiet" for="phone">Phone</label>
-                        <input id="phone" name="phone" class="field-box" value="{{ $user->phone }}" required>
+                        <input id="phone" name="phone" class="field-box" value="{{ old('phone', $user->phone) }}" required>
+                        @error('phone') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label class="label-quiet" for="district">District</label>
-                        <select id="district" name="district" class="field-box" required>
-                            @foreach ($districts as $group => $items)
-                                <optgroup label="{{ $group }}">
-                                    @foreach ($items as $district)
-                                        <option value="{{ $district }}">{{ $district }}</option>
-                                    @endforeach
-                                </optgroup>
-                            @endforeach
-                        </select>
+                        <x-district-combobox
+                            id="district"
+                            name="district"
+                            :districts="$districts"
+                            :value="old('district', '')"
+                            :underline="false"
+                        />
+                        @error('district') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label class="label-quiet" for="address">Address</label>
-                        <textarea id="address" name="address" rows="3" class="field-box resize-none" required></textarea>
+                        <textarea id="address" name="address" rows="3" class="field-box resize-none" required>{{ old('address') }}</textarea>
+                        @error('address') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
                     </div>
                     <button type="submit" class="btn-primary">Save Address</button>
                 </form>
             @else
-                <h1 class="font-display text-4xl tracking-display">Custom Measurements</h1>
                 <p class="mt-4 max-w-xl text-sm text-muted">Save once and apply to future stitched orders. Values default to inches.</p>
 
                 <form method="POST" action="{{ route('account.measurements.store') }}" class="mt-10 grid max-w-2xl gap-5 md:grid-cols-2">

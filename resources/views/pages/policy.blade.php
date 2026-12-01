@@ -10,7 +10,7 @@
 @push('meta')
     <x-seo.meta
         :title="$title"
-        :description="'Latapa '.$title.' — clear policies for Bangladesh shoppers.'"
+        :description="'Latafa '.$title.' — clear policies for Bangladesh shoppers.'"
         :canonical="route('policies.show', $slug)"
     />
 @endpush
@@ -33,7 +33,9 @@
 
         <article class="max-w-prose">
             <h1 class="font-display text-4xl tracking-display md:text-5xl">{{ $title }}</h1>
-            <p class="mt-4 text-sm text-muted">Last updated {{ now()->format('d M Y') }}</p>
+            <p class="mt-4 text-sm text-muted">
+                Last updated {{ ($page?->updated_at ?? now())->timezone(config('app.timezone'))->format('d M Y') }}
+            </p>
 
             <div class="mt-12 space-y-12 text-sm leading-relaxed text-ink">
                 @if (is_array($sections) && count($sections))

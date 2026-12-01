@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Products\Schemas;
 
+use App\Support\Pricing;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -33,13 +34,16 @@ class ProductForm
                                     ->searchable()
                                     ->nullable(),
                                 TextInput::make('name')
+                                    ->label('Name (EN)')
                                     ->required()
                                     ->live(onBlur: true)
                                     ->afterStateUpdated(fn ($state, callable $set) => $set('slug', Str::slug((string) $state))),
+                                TextInput::make('name_bn')->label('Name (BN)')->helperText('Optional Bangla'),
                                 TextInput::make('slug')->required()->unique(ignoreRecord: true),
                                 TextInput::make('sku')->label('SKU')->required()->unique(ignoreRecord: true),
                                 TextInput::make('fabric')->label('Fabric label')->helperText('Display string if no fabric taxonomy selected'),
-                                TextInput::make('subtitle'),
+                                TextInput::make('subtitle')->label('Subtitle (EN)'),
+                                TextInput::make('subtitle_bn')->label('Subtitle (BN)'),
                                 Select::make('status')
                                     ->options([
                                         'draft' => 'Draft',
@@ -126,7 +130,45 @@ class ProductForm
 
                         Tab::make('Pricing')
                             ->schema([
-                                TextInput::make('price_bdt')->numeric()->required()->prefix('BDT'),
+                                TextInput::make('cost_bdt')
+                                    ->label('Cost price')
+                                    ->numeric()
+                                    ->prefix('BDT')
+                                    ->minValue(0)
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(function ($state, callable $get, callable $set): void {
+                                        $selling = Pricing::sellingFromCost($state, $get('profit_margin_percent'));
+                                        if ($selling !== null) {
+                                            $set('price_bdt', $selling);
+                                        }
+                                    })
+                                    ->helperText('Main costing. Selling price updates from profit margin.'),
+                                TextInput::make('profit_margin_percent')
+                                    ->label('Profit margin')
+                                    ->numeric()
+                                    ->suffix('%')
+                                    ->minValue(0)
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(function ($state, callable $get, callable $set): void {
+                                        $selling = Pricing::sellingFromCost($get('cost_bdt'), $state);
+                                        if ($selling !== null) {
+                                            $set('price_bdt', $selling);
+                                        }
+                                    })
+                                    ->helperText('Example: cost 100 + 5% → selling 105.'),
+                                TextInput::make('price_bdt')
+                                    ->label('Selling price')
+                                    ->numeric()
+                                    ->required()
+                                    ->prefix('BDT')
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(function ($state, callable $get, callable $set): void {
+                                        $margin = Pricing::marginFromCost($get('cost_bdt'), $state);
+                                        if ($margin !== null) {
+                                            $set('profit_margin_percent', $margin);
+                                        }
+                                    })
+                                    ->helperText('Storefront price. Editing this recalculates margin from cost.'),
                                 TextInput::make('compare_at_bdt')->numeric()->prefix('BDT'),
                                 TextInput::make('stitched_price_bdt')->numeric()->prefix('BDT'),
                             ])->columns(3),
@@ -155,9 +197,12 @@ class ProductForm
 
                         Tab::make('Content')
                             ->schema([
-                                Textarea::make('description')->rows(4)->columnSpanFull(),
-                                Textarea::make('care')->rows(3)->columnSpanFull(),
-                                Textarea::make('measurements')->rows(3)->columnSpanFull(),
+                                Textarea::make('description')->label('Description (EN)')->rows(4)->columnSpanFull(),
+                                Textarea::make('description_bn')->label('Description (BN)')->rows(4)->columnSpanFull(),
+                                Textarea::make('care')->label('Care (EN)')->rows(3)->columnSpanFull(),
+                                Textarea::make('care_bn')->label('Care (BN)')->rows(3)->columnSpanFull(),
+                                Textarea::make('measurements')->label('Measurements (EN)')->rows(3)->columnSpanFull(),
+                                Textarea::make('measurements_bn')->label('Measurements (BN)')->rows(3)->columnSpanFull(),
                                 Select::make('relatedProducts')
                                     ->relationship('relatedProducts', 'name')
                                     ->multiple()
@@ -168,10 +213,14 @@ class ProductForm
 
                         Tab::make('SEO')
                             ->schema([
-                                TextInput::make('meta_title'),
-                                Textarea::make('meta_description')->rows(3),
+                                TextInput::make('meta_title')->label('Meta title (EN)'),
+                                TextInput::make('meta_title_bn')->label('Meta title (BN)'),
+                                Textarea::make('meta_description')->label('Meta description (EN)')->rows(3),
+                                Textarea::make('meta_description_bn')->label('Meta description (BN)')->rows(3),
+                                TextInput::make('primary_image_alt')->label('Image alt (EN)'),
+                                TextInput::make('primary_image_alt_bn')->label('Image alt (BN)'),
                                 FileUpload::make('og_image')->image()->directory('seo')->disk('public'),
-                            ]),
+                            ])->columns(2),
                     ]),
             ]);
     }

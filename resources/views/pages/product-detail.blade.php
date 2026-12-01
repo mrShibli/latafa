@@ -14,14 +14,51 @@
     }
     $cover = $product->coverUrl();
     $catalogPdf = $product->catalogPdfUrl();
+    $seoTitle = $product->t('meta_title', $product->t('name'));
+    $seoDescription = $product->t(
+        'meta_description',
+        \Illuminate\Support\Str::limit(strip_tags((string) ($product->t('description', $product->t('subtitle', $product->t('name'))))), 155)
+    );
+    $seoImage = $product->og_image
+        ? ($product->mediaUrl($product->og_image) ?: $product->og_image)
+        : $cover;
+    $breadcrumbItems = [
+        [
+            '@type' => 'ListItem',
+            'position' => 1,
+            'name' => 'Home',
+            'item' => route('home'),
+        ],
+    ];
+    if ($product->category) {
+        $breadcrumbItems[] = [
+            '@type' => 'ListItem',
+            'position' => 2,
+            'name' => $product->category->name,
+            'item' => route('collections.show', $product->category),
+        ];
+        $breadcrumbItems[] = [
+            '@type' => 'ListItem',
+            'position' => 3,
+            'name' => $product->name,
+            'item' => route('products.show', $product),
+        ];
+    } else {
+        $breadcrumbItems[] = [
+            '@type' => 'ListItem',
+            'position' => 2,
+            'name' => $product->name,
+            'item' => route('products.show', $product),
+        ];
+    }
 @endphp
 
 @push('meta')
     <x-seo.meta
-        :title="$product->name"
-        :description="\Illuminate\Support\Str::limit(strip_tags($product->description), 155)"
+        :title="$seoTitle"
+        :description="$seoDescription"
         :canonical="route('products.show', $product)"
-        :image="$cover"
+        :image="$seoImage"
         type="product"
         :price="$product->price_bdt"
     />
@@ -30,23 +67,31 @@
 @push('jsonld')
     <x-seo.jsonld :schema="[
         '@context' => 'https://schema.org',
-        '@type' => 'Product',
-        'name' => $product->name,
-        'description' => $product->description,
-        'sku' => $product->sku,
-        'image' => $previewPages,
-        'brand' => [
-            '@type' => 'Brand',
-            'name' => 'Latapa',
-        ],
-        'offers' => [
-            '@type' => 'Offer',
-            'url' => route('products.show', $product),
-            'priceCurrency' => 'BDT',
-            'price' => $product->price_bdt,
-            'availability' => $product->in_stock
-                ? 'https://schema.org/InStock'
-                : 'https://schema.org/OutOfStock',
+        '@graph' => [
+            [
+                '@type' => 'Product',
+                'name' => $product->t('name'),
+                'description' => $product->t('description'),
+                'sku' => $product->sku,
+                'image' => $previewPages,
+                'brand' => [
+                    '@type' => 'Brand',
+                    'name' => 'Latafa',
+                ],
+                'offers' => [
+                    '@type' => 'Offer',
+                    'url' => route('products.show', $product),
+                    'priceCurrency' => 'BDT',
+                    'price' => $product->price_bdt,
+                    'availability' => $product->in_stock
+                        ? 'https://schema.org/InStock'
+                        : 'https://schema.org/OutOfStock',
+                ],
+            ],
+            [
+                '@type' => 'BreadcrumbList',
+                'itemListElement' => $breadcrumbItems,
+            ],
         ],
     ]" />
 @endpush
@@ -55,13 +100,45 @@
     <article
         class="mx-auto grid max-w-7xl gap-12 px-5 py-16 md:grid-cols-5 md:gap-16 md:px-10 md:py-24"
         x-data="{
-            stitching: '{{ $product->is_stitched_available ? 'unstitched' : 'stitched' }}',
-            size: 'M',
+            stitching: @js($product->is_stitched_available && $product->is_unstitched_available !== false ? 'unstitched' : ($product->is_stitched_available ? 'stitched' : 'unstitched')),
+            size: @js(($product->enabled_sizes[0] ?? 'M')),
             basePrice: {{ $product->price_bdt }},
             stitchedPrice: {{ $product->stitched_price_bdt ?? $product->price_bdt }},
             stitchedAvailable: {{ $product->is_stitched_available ? 'true' : 'false' }},
+            unstitchedAvailable: {{ $product->is_unstitched_available !== false ? 'true' : 'false' }},
+            pending: false,
             get price() {
                 return this.stitching === 'stitched' ? this.stitchedPrice : this.basePrice;
+            },
+            cartPayload() {
+                return {
+                    product_id: {{ $product->id }},
+                    name: @js($product->name),
+                    sku: @js($product->sku),
+                    price: this.price,
+                    quantity: 1,
+                    stitching: this.stitchedAvailable ? this.stitching : 'unstitched',
+                    size: (!this.stitchedAvailable || this.stitching === 'stitched') ? this.size : null,
+                };
+            },
+            needsSize() {
+                return !this.stitchedAvailable || this.stitching === 'stitched';
+            },
+            async addToBag() {
+                if (this.needsSize() && !this.size) {
+                    return;
+                }
+                this.pending = true;
+                await $store.cart.add(this.cartPayload());
+                this.pending = false;
+            },
+            async buyNow() {
+                if (this.needsSize() && !this.size) {
+                    return;
+                }
+                this.pending = true;
+                await $store.cart.buyNow(this.cartPayload());
+                this.pending = false;
             },
             format(amount) {
                 return 'BDT ' + new Intl.NumberFormat('en-BD').format(amount);
@@ -109,41 +186,45 @@
         <div class="md:col-span-2">
             <div class="md:sticky md:top-28">
                 <nav aria-label="Breadcrumb" class="text-xs uppercase tracking-eyebrow text-muted">
-                    <a href="{{ route('home') }}" class="hover:text-accent">Home</a>
-                    <span class="mx-2">/</span>
-                    <a href="{{ route('collections.show', $product->category) }}" class="hover:text-accent">{{ $product->category->name }}</a>
+                    <a href="{{ route('home') }}" class="hover:text-accent">{{ __('Home') }}</a>
+                    @if ($product->category)
+                        <span class="mx-2">/</span>
+                        <a href="{{ route('collections.show', $product->category) }}" class="hover:text-accent">{{ $product->category->t('name') }}</a>
+                    @endif
                 </nav>
 
-                <h1 class="mt-6 font-display text-4xl tracking-display md:text-5xl">{{ $product->name }}</h1>
+                <h1 class="mt-6 font-display text-4xl tracking-display md:text-5xl">{{ $product->t('name') }}</h1>
                 <p class="mt-3 text-xs text-muted">{{ $product->fabric }}@if($product->subtitle) · {{ $product->subtitle }}@endif</p>
                 <p class="mt-5 text-lg font-medium" x-text="format(price)"></p>
 
                 @if ($product->is_stitched_available)
                     <div class="mt-10">
-                        <p class="text-xs uppercase tracking-eyebrow text-muted">Stitching</p>
+                        <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Stitching') }}</p>
                         <div class="mt-4 grid grid-cols-2 gap-3">
-                            <button
-                                type="button"
-                                class="hairline px-4 py-3 text-xs uppercase tracking-eyebrow transition-colors"
-                                :class="stitching === 'unstitched' ? 'bg-ink text-canvas' : 'bg-transparent text-ink'"
-                                @click="stitching = 'unstitched'"
-                            >
-                                Unstitched
-                            </button>
+                            @if ($product->is_unstitched_available !== false)
+                                <button
+                                    type="button"
+                                    class="hairline px-4 py-3 text-xs uppercase tracking-eyebrow transition-colors"
+                                    :class="stitching === 'unstitched' ? 'bg-ink text-canvas' : 'bg-transparent text-ink'"
+                                    @click="stitching = 'unstitched'"
+                                >
+                                    {{ __('Unstitched') }}
+                                </button>
+                            @endif
                             <button
                                 type="button"
                                 class="hairline px-4 py-3 text-xs uppercase tracking-eyebrow transition-colors"
                                 :class="stitching === 'stitched' ? 'bg-ink text-canvas' : 'bg-transparent text-ink'"
                                 @click="stitching = 'stitched'"
                             >
-                                Custom Stitched
+                                {{ __('Custom Stitched') }}
                             </button>
                         </div>
                     </div>
                 @endif
 
-                <div class="mt-8" x-show="!stitchedAvailable || stitching === 'stitched'">
-                    <p class="text-xs uppercase tracking-eyebrow text-muted">Size</p>
+                <div class="mt-8" x-show="needsSize()">
+                    <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Size') }}</p>
                     <div class="mt-4 flex flex-wrap gap-2">
                         @foreach (($product->enabled_sizes ?: ['XS', 'S', 'M', 'L', 'XL']) as $size)
                             <button
@@ -159,28 +240,58 @@
                 </div>
 
                 @if ($product->hasStock())
-                    <button
-                        type="button"
-                        class="btn-primary mt-10"
-                        @click="$store.cart.add({
-                            product_id: {{ $product->id }},
-                            name: @js($product->name),
-                            sku: @js($product->sku),
-                            price: price,
-                            quantity: 1,
-                            stitching: stitchedAvailable ? stitching : 'unstitched',
-                            size: (!stitchedAvailable || stitching === 'stitched') ? size : null
-                        })"
-                    >
-                        Add to Bag
-                    </button>
+                    <div class="mt-10 hidden gap-3 md:flex">
+                        <button
+                            type="button"
+                            class="btn-primary flex-1"
+                            @click="buyNow()"
+                            :disabled="pending || $store.cart.pending"
+                        >
+                            <span x-text="pending || $store.cart.pending ? @js(__('Please wait…')) : @js(__('Buy Now'))"></span>
+                        </button>
+                        <button
+                            type="button"
+                            class="flex-1 border border-ink px-6 py-3 text-xs uppercase tracking-eyebrow text-ink transition-colors hover:bg-ink hover:text-canvas disabled:opacity-40"
+                            @click="addToBag()"
+                            :disabled="pending || $store.cart.pending"
+                        >
+                            {{ __('Add to Bag') }}
+                        </button>
+                    </div>
+
+                    <div class="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-[rgba(28,27,26,0.08)] bg-canvas/95 px-4 py-3 backdrop-blur-md md:hidden">
+                        <button
+                            type="button"
+                            class="btn-primary flex-1"
+                            @click="buyNow()"
+                            :disabled="pending || $store.cart.pending"
+                        >
+                            <span x-text="pending || $store.cart.pending ? @js(__('Please wait…')) : @js(__('Buy Now'))"></span>
+                        </button>
+                        <button
+                            type="button"
+                            class="flex-1 border border-ink px-4 py-3 text-[10px] uppercase tracking-eyebrow text-ink disabled:opacity-40"
+                            @click="addToBag()"
+                            :disabled="pending || $store.cart.pending"
+                        >
+                            {{ __('Add to Bag') }}
+                        </button>
+                    </div>
+                    <div class="h-20 md:hidden" aria-hidden="true"></div>
                 @else
                     <form method="POST" action="{{ route('stock-alerts.store', $product) }}" class="mt-10 space-y-4">
                         @csrf
-                        <p class="text-sm text-accent">Currently out of stock.</p>
-                        <input type="email" name="email" placeholder="Email for restock alert" class="field-box" value="{{ old('email', \Illuminate\Support\Facades\Auth::user()?->email) }}">
-                        <input type="tel" name="phone" placeholder="01XXXXXXXXX (optional)" class="field-box" value="{{ old('phone') }}">
-                        <button type="submit" class="btn-primary">Notify me</button>
+                        <p class="text-sm text-accent">{{ __('Currently out of stock.') }}</p>
+                        <div>
+                            <input type="email" name="email" placeholder="{{ __('Email for restock alert') }}" class="field-box" value="{{ old('email', \Illuminate\Support\Facades\Auth::user()?->email) }}">
+                            @error('email') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <input type="tel" name="phone" placeholder="01XXXXXXXXX (optional)" class="field-box" value="{{ old('phone') }}">
+                            @error('phone') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
+                        </div>
+                        @error('contact') <p class="text-xs text-accent">{{ $message }}</p> @enderror
+                        <button type="submit" class="btn-primary">{{ __('Notify me') }}</button>
                     </form>
                 @endif
 
@@ -200,7 +311,7 @@
                     </a>
                 </div>
 
-                <p class="mt-8 text-sm leading-relaxed text-muted">{{ $product->description }}</p>
+                <p class="mt-8 text-sm leading-relaxed text-muted">{{ $product->t('description') }}</p>
 
                 <div class="mt-10">
                     <x-accordion title="Fabric & Measurement Details" :open="true">
@@ -210,7 +321,7 @@
                         {{ $product->care }}
                     </x-accordion>
                     <x-accordion title="Delivery & Return Policy">
-                        Delivery across Bangladesh within 3–7 working days. Custom stitched pieces may require additional atelier time. Returns accepted for unstitched pieces within 7 days in original condition.
+                        Delivery across Bangladesh within 3–7 working days. Custom stitched pieces may require additional atelier time. Returns accepted within 7 days for unused pieces with tags; custom-stitched returns for size or atelier issues within 48 hours of delivery.
                     </x-accordion>
                 </div>
             </div>
@@ -227,8 +338,8 @@
 
 @push('scripts')
 <script>
-    if (typeof window.latapaTrack === 'function') {
-        window.latapaTrack('ViewContent', {
+    if (typeof window.latafaTrack === 'function') {
+        window.latafaTrack('ViewContent', {
             content_ids: [@json($product->sku)],
             content_name: @json($product->name),
             content_type: 'product',

@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\ApplyRedirects;
+use App\Http\Middleware\CheckMaintenance;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,9 +18,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('account.index'));
         // Global so unmatched paths (e.g. /old-lawn) still redirect from DB.
-        $middleware->prepend(\App\Http\Middleware\ApplyRedirects::class);
+        $middleware->prepend(ApplyRedirects::class);
         $middleware->web(append: [
-            \App\Http\Middleware\CheckMaintenance::class,
+            SetLocale::class,
+            CheckMaintenance::class,
+        ]);
+        $middleware->validateCsrfTokens(except: [
+            'webhooks/pathao',
+            'webhooks/steadfast',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

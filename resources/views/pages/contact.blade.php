@@ -7,14 +7,14 @@
     $general = $settings ?? ($siteSettings ?? []);
     $whatsapp = $general['whatsapp'] ?? '8801700000000';
     $phone = $general['phone'] ?? '+880 9611-900000';
-    $email = $general['email'] ?? 'hello@latapa.com';
+    $email = $general['email'] ?? 'hello@latafa.com';
     $hours = $general['hours'] ?? 'Saturday–Thursday · 11:00 AM – 7:00 PM';
 @endphp
 
 @push('meta')
     <x-seo.meta
         title="{{ $page->meta_title ?? 'Contact & Concierge' }}"
-        description="{{ $page->meta_description ?? 'WhatsApp concierge, customer care, and studio hours for Latapa Bangladesh.' }}"
+        description="{{ $page->meta_description ?? 'WhatsApp concierge, customer care, and studio hours for Latafa Bangladesh.' }}"
         :canonical="route('contact')"
     />
 @endpush
@@ -30,7 +30,7 @@
 
             <div class="mt-12 space-y-8">
                 <a
-                    href="https://wa.me/{{ preg_replace('/\D+/', '', $whatsapp) }}?text={{ urlencode('Hi Latapa, I need help choosing a piece.') }}"
+                    href="https://wa.me/{{ preg_replace('/\D+/', '', $whatsapp) }}?text={{ urlencode('Hi Latafa, I need help choosing a piece.') }}"
                     class="btn-primary inline-flex w-auto px-8"
                     target="_blank"
                     rel="noopener"
@@ -63,18 +63,22 @@
                 <div>
                     <label class="label-quiet" for="name">Name</label>
                     <input id="name" name="name" type="text" value="{{ old('name') }}" required class="field-box bg-canvas">
+                    @error('name') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label class="label-quiet" for="contact">Phone / Email</label>
                     <input id="contact" name="contact" type="text" value="{{ old('contact') }}" required class="field-box bg-canvas">
+                    @error('contact') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label class="label-quiet" for="order_id">Order ID <span class="normal-case tracking-normal">(optional)</span></label>
-                    <input id="order_id" name="order_id" type="text" value="{{ old('order_id') }}" class="field-box bg-canvas" placeholder="LTP-1048">
+                    <input id="order_id" name="order_id" type="text" value="{{ old('order_id') }}" class="field-box bg-canvas" placeholder="LTF-1048">
+                    @error('order_id') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label class="label-quiet" for="message">Message</label>
                     <textarea id="message" name="message" rows="5" required class="field-box resize-none bg-canvas">{{ old('message') }}</textarea>
+                    @error('message') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
                 </div>
                 <button type="submit" class="btn-primary">Send Message</button>
             </form>

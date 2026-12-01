@@ -14,7 +14,7 @@
         'https://connect.facebook.net/en_US/fbevents.js');
         fbq('init', @json($pixelId));
         fbq('track', 'PageView');
-        window.latapaTrack = function (event, data, eventId) {
+        window.latafaTrack = function (event, data, eventId) {
             if (typeof fbq !== 'function') return;
             var opts = eventId ? { eventID: eventId } : undefined;
             fbq('track', event, data || {}, opts);
@@ -25,5 +25,5 @@
              src="https://www.facebook.com/tr?id={{ $pixelId }}&ev=PageView&noscript=1" alt="" />
     </noscript>
 @else
-    <script>window.latapaTrack = function () {};</script>
+    <script>window.latafaTrack = function () {};</script>
 @endif

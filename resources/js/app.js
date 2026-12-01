@@ -1,12 +1,14 @@
 import Alpine from 'alpinejs';
 import Lenis from 'lenis';
 import { createCartStore } from './cart';
+import { createDistrictCombobox } from './district-combobox';
 
 window.Alpine = Alpine;
 
-const initialCart = window.__LATAPA_CART__ ?? [];
+const initialCart = window.__LATAFA_CART__ ?? [];
 
 Alpine.store('cart', createCartStore(initialCart));
+Alpine.data('districtCombobox', createDistrictCombobox);
 
 Alpine.start();
 

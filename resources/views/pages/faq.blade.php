@@ -6,8 +6,8 @@
 
 @push('meta')
     <x-seo.meta
-        title="{{ $page->meta_title ?? 'FAQ' }}"
-        description="{{ $page->meta_description ?? 'Frequently asked questions about Latapa orders, stitching, and delivery.' }}"
+        title="{{ $page->t('meta_title', $page->t('title', 'FAQ')) }}"
+        description="{{ $page->t('meta_description', 'Frequently asked questions about Latafa orders, stitching, and delivery.') }}"
         :canonical="route('faq')"
     />
 @endpush
@@ -20,10 +20,10 @@
             '@type' => 'FAQPage',
             'mainEntity' => collect($items)->map(fn ($item) => [
                 '@type' => 'Question',
-                'name' => $item['q'] ?? '',
+                'name' => localized($item['q'] ?? '', $item['q_bn'] ?? null),
                 'acceptedAnswer' => [
                     '@type' => 'Answer',
-                    'text' => $item['a'] ?? '',
+                    'text' => localized($item['a'] ?? '', $item['a_bn'] ?? null),
                 ],
             ])->values()->all(),
         ];
@@ -33,13 +33,16 @@
 
 @section('content')
     <section class="mx-auto max-w-3xl px-5 py-20 md:px-10">
-        <h1 class="font-display text-5xl tracking-display">{{ $page->title }}</h1>
+        <h1 class="font-display text-5xl tracking-display">{{ $page->t('title') }}</h1>
         <div class="mt-12 space-y-0">
-            @foreach (($page->section('items')['items'] ?? []) as $item)
-                <x-accordion :title="$item['q'] ?? ''">
-                    {{ $item['a'] ?? '' }}
+            @forelse (($page->section('items')['items'] ?? []) as $item)
+                <x-accordion :title="localized($item['q'] ?? '', $item['q_bn'] ?? null)">
+                    {{ localized($item['a'] ?? '', $item['a_bn'] ?? null) }}
                 </x-accordion>
-            @endforeach
+            @empty
+                <p class="text-sm text-muted">{{ __('FAQ content is being updated. Please contact concierge for help.') }}</p>
+                <a href="{{ route('contact') }}" class="mt-4 inline-flex text-xs uppercase tracking-eyebrow text-accent underline underline-offset-4">{{ __('Contact') }}</a>
+            @endforelse
         </div>
     </section>
 @endsection

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class CartController extends Controller
 {
@@ -18,27 +19,74 @@ class CartController extends Controller
         ]);
 
         $product = Product::query()->findOrFail($validated['product_id']);
-        $quantity = $validated['quantity'] ?? 1;
+
+        if ($product->status !== 'published') {
+            throw ValidationException::withMessages([
+                'product_id' => 'This piece is not available.',
+            ]);
+        }
+
+        $quantity = (int) ($validated['quantity'] ?? 1);
         $stitching = $validated['stitching'] ?? 'unstitched';
         $size = $validated['size'] ?? null;
+
+        if ($stitching === 'unstitched' && $product->is_stitched_available && $product->is_unstitched_available === false) {
+            throw ValidationException::withMessages([
+                'stitching' => 'Unstitched is not available for this piece. Choose custom stitched.',
+            ]);
+        }
+
+        if ($stitching === 'stitched') {
+            if (! $product->is_stitched_available) {
+                throw ValidationException::withMessages([
+                    'stitching' => 'Custom stitching is not available for this piece.',
+                ]);
+            }
+
+            $allowedSizes = $product->enabled_sizes ?: ['XS', 'S', 'M', 'L', 'XL'];
+            if (! filled($size)) {
+                throw ValidationException::withMessages([
+                    'size' => 'Please select a size for custom stitched pieces.',
+                ]);
+            }
+            if (! in_array($size, $allowedSizes, true)) {
+                throw ValidationException::withMessages([
+                    'size' => 'Selected size is not available.',
+                ]);
+            }
+        }
+
+        $cart = collect(session('cart', []));
+        $key = $product->id.'-'.$stitching.'-'.($size ?? 'os');
+        $existingQty = (int) ($cart->get($key)['quantity'] ?? 0);
+        $newQty = $existingQty + $quantity;
+
+        if ($newQty > 10) {
+            throw ValidationException::withMessages([
+                'quantity' => 'You can add at most 10 of this item.',
+            ]);
+        }
+
+        if (! $product->hasStock($newQty)) {
+            throw ValidationException::withMessages([
+                'quantity' => 'Not enough stock for this piece.',
+            ]);
+        }
 
         $price = $stitching === 'stitched' && $product->stitched_price_bdt
             ? $product->stitched_price_bdt
             : $product->price_bdt;
 
-        $cart = collect(session('cart', []));
-        $key = $product->id.'-'.$stitching.'-'.($size ?? 'os');
-
-        $existing = $cart->get($key);
+        $image = $product->coverUrl() ?: $product->mediaUrl($product->primary_image) ?: $product->primary_image;
 
         $cart->put($key, [
             'key' => $key,
             'product_id' => $product->id,
             'name' => $product->name,
             'slug' => $product->slug,
-            'image' => $product->primary_image,
+            'image' => $image,
             'price' => $price,
-            'quantity' => ($existing['quantity'] ?? 0) + $quantity,
+            'quantity' => $newQty,
             'size' => $size,
             'stitching' => $stitching,
         ]);
@@ -47,6 +95,7 @@ class CartController extends Controller
 
         return response()->json([
             'items' => array_values($cart->values()->all()),
+            'message' => 'Added to bag.',
         ]);
     }
 
@@ -61,7 +110,8 @@ class CartController extends Controller
         $key = $validated['key'] ?? null;
 
         if (! $key) {
-            $key = $cart->search(fn ($item) => ($item['product_id'] ?? null) === $productId) ?: null;
+            $found = $cart->search(fn ($item) => ($item['product_id'] ?? null) === $productId);
+            $key = $found !== false ? (string) $found : null;
         }
 
         if (! $key || ! $cart->has($key)) {
@@ -70,12 +120,24 @@ class CartController extends Controller
 
         if ($validated['quantity'] <= 0) {
             $cart->forget($key);
-        } else {
-            $item = $cart->get($key);
-            $item['quantity'] = $validated['quantity'];
-            $cart->put($key, $item);
+            session(['cart' => $cart->all()]);
+
+            return response()->json([
+                'items' => array_values($cart->values()->all()),
+            ]);
         }
 
+        $item = $cart->get($key);
+        $product = Product::query()->find($item['product_id'] ?? $productId);
+
+        if ($product && ! $product->hasStock((int) $validated['quantity'])) {
+            throw ValidationException::withMessages([
+                'quantity' => 'Not enough stock for this piece.',
+            ]);
+        }
+
+        $item['quantity'] = (int) $validated['quantity'];
+        $cart->put($key, $item);
         session(['cart' => $cart->all()]);
 
         return response()->json([
@@ -91,12 +153,7 @@ class CartController extends Controller
         if (is_string($key) && $key !== '' && $cart->has($key)) {
             $cart->forget($key);
         } else {
-            $cart = $cart->reject(fn ($item) => ($item['product_id'] ?? null) === $productId)->values();
-            session(['cart' => $cart->all()]);
-
-            return response()->json([
-                'items' => array_values($cart->all()),
-            ]);
+            $cart = $cart->reject(fn ($item) => ($item['product_id'] ?? null) === $productId);
         }
 
         session(['cart' => $cart->all()]);

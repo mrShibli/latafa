@@ -4,7 +4,7 @@
     class="fixed inset-0 z-50"
     role="dialog"
     aria-modal="true"
-    aria-label="Shopping bag"
+    aria-label="{{ __('Bag') }}"
 >
     <div
         class="absolute inset-0 bg-black/20 backdrop-blur-sm"
@@ -30,19 +30,24 @@
         @keydown.escape.window="$store.cart.hide()"
     >
         <div class="flex items-center justify-between px-6 py-6 hairline-b">
-            <h2 class="font-display text-2xl tracking-display">Your Bag</h2>
+            <h2 class="font-display text-2xl tracking-display">{{ __('Your Bag') }}</h2>
             <button
                 type="button"
                 class="text-xs uppercase tracking-eyebrow text-muted transition-colors hover:text-accent"
                 @click="$store.cart.hide()"
             >
-                Close
+                {{ __('Close') }}
             </button>
         </div>
 
         <div class="flex-1 overflow-y-auto px-6 py-6" data-lenis-prevent>
             <template x-if="$store.cart.items.length === 0">
-                <p class="text-sm text-muted">Your bag is empty. Explore the latest edit.</p>
+                <div class="space-y-4">
+                    <p class="text-sm text-muted">{{ __('Your bag is empty. Explore the latest edit.') }}</p>
+                    <a href="{{ route('home') }}" class="inline-flex text-xs uppercase tracking-eyebrow text-accent underline underline-offset-4" @click="$store.cart.hide()">
+                        {{ __('Continue Shopping') }}
+                    </a>
+                </div>
             </template>
 
             <ul class="space-y-8">
@@ -56,8 +61,8 @@
                                 <div>
                                     <p class="font-display text-lg" x-text="item.name"></p>
                                     <p class="mt-1 text-xs text-muted">
-                                        <span x-text="item.stitching === 'stitched' ? 'Custom Stitched' : 'Unstitched'"></span>
-                                        <span x-show="item.size"> · Size <span x-text="item.size"></span></span>
+                                        <span x-text="item.stitching === 'stitched' ? @js(__('Custom Stitched')) : @js(__('Unstitched'))"></span>
+                                        <span x-show="item.size"> · {{ __('Size') }} <span x-text="item.size"></span></span>
                                     </p>
                                 </div>
                                 <p class="text-sm font-medium" x-text="$store.cart.formatPrice(item.price)"></p>
@@ -65,16 +70,17 @@
 
                             <div class="mt-auto flex items-center justify-between pt-4">
                                 <div class="flex items-center gap-3 text-sm">
-                                    <button type="button" class="text-muted hover:text-accent" @click="$store.cart.update(item.product_id, item.quantity - 1, item.key)">−</button>
+                                    <button type="button" class="text-muted hover:text-accent" aria-label="{{ __('Decrease quantity') }}" @click="$store.cart.update(item.product_id, item.quantity - 1, item.key)" :disabled="$store.cart.pending">−</button>
                                     <span x-text="item.quantity"></span>
-                                    <button type="button" class="text-muted hover:text-accent" @click="$store.cart.update(item.product_id, item.quantity + 1, item.key)">+</button>
+                                    <button type="button" class="text-muted hover:text-accent" aria-label="{{ __('Increase quantity') }}" @click="$store.cart.update(item.product_id, item.quantity + 1, item.key)" :disabled="$store.cart.pending">+</button>
                                 </div>
                                 <button
                                     type="button"
                                     class="text-xs uppercase tracking-eyebrow text-muted underline underline-offset-4 hover:text-accent"
                                     @click="$store.cart.remove(item.product_id, item.key)"
+                                    :disabled="$store.cart.pending"
                                 >
-                                    Remove
+                                    {{ __('Remove') }}
                                 </button>
                             </div>
                         </div>
@@ -85,7 +91,7 @@
 
         <div class="px-6 py-6 hairline-t">
             <div class="mb-5 flex items-center justify-between text-sm">
-                <span class="text-muted">Subtotal</span>
+                <span class="text-muted">{{ __('Subtotal') }}</span>
                 <span class="font-medium" x-text="$store.cart.formatPrice($store.cart.subtotal)"></span>
             </div>
             <a
@@ -93,7 +99,7 @@
                 class="btn-primary"
                 :class="$store.cart.count === 0 && 'pointer-events-none opacity-40'"
             >
-                Checkout
+                {{ __('Checkout') }}
             </a>
         </div>
     </aside>

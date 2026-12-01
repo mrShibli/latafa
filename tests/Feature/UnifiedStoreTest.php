@@ -2,13 +2,24 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\SeoController;
 use App\Models\Category;
+use App\Models\Collection;
 use App\Models\Coupon;
+use App\Models\Order;
 use App\Models\Page;
 use App\Models\Product;
+use App\Models\Redirect;
+use App\Models\ReturnRequest;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\SitemapBuilder;
+use App\Support\StaffAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Socialite\Contracts\Provider;
+use Laravel\Socialite\Facades\Socialite;
 use Tests\TestCase;
 
 class UnifiedStoreTest extends TestCase
@@ -19,6 +30,7 @@ class UnifiedStoreTest extends TestCase
     {
         parent::setUp();
         $this->seed();
+        Storage::disk('local')->deleteDirectory(SitemapBuilder::STORAGE_DIR);
     }
 
     public function test_published_products_are_visible_and_drafts_are_not(): void
@@ -123,7 +135,7 @@ class UnifiedStoreTest extends TestCase
         ]);
 
         $response->assertRedirect();
-        $order = \App\Models\Order::query()->latest('id')->first();
+        $order = Order::query()->latest('id')->first();
         $this->assertEquals(200, $order->discount_bdt);
         $this->assertEquals(150, $order->shipping_bdt);
     }
@@ -167,18 +179,119 @@ class UnifiedStoreTest extends TestCase
 
     public function test_sitemap_lists_published_only(): void
     {
+        $product = Product::query()->published()->first();
+        $category = Category::query()->active()->first();
+        $this->assertNotNull($product);
+        $this->assertNotNull($category);
+
         $this->get(route('sitemap'))
             ->assertOk()
-            ->assertHeader('Content-Type', 'application/xml');
+            ->assertHeader('Content-Type', 'application/xml')
+            ->assertSee(route('products.show', $product), false)
+            ->assertSee(route('collections.show', $category), false)
+            ->assertSee('<lastmod>', false)
+            ->assertDontSee(url('/search'), false);
+    }
+
+    public function test_sitemap_cache_regenerate_and_index_split(): void
+    {
+        $product = Product::query()->published()->first();
+        $this->assertNotNull($product);
+
+        Setting::setMany('sitemap', [
+            'urls_per_file' => 5000,
+            'include_static' => true,
+            'include_categories' => true,
+            'include_products' => true,
+            'include_collections' => true,
+            'include_policies' => true,
+        ]);
+
+        $builder = app(SitemapBuilder::class);
+        $result = $builder->regenerate();
+
+        $this->assertSame('single', $result['mode']);
+        $this->assertContains('sitemap.xml', $result['files']);
+
+        $this->get(route('sitemap'))
+            ->assertOk()
+            ->assertSee(route('products.show', $product), false)
+            ->assertDontSee('<sitemapindex', false);
+
+        Setting::setValue('sitemap', 'urls_per_file', 3);
+        $indexed = $builder->regenerate();
+
+        $this->assertSame('index', $indexed['mode']);
+        $this->assertGreaterThan(1, $indexed['file_count']);
+
+        $response = $this->get(route('sitemap'));
+        $response->assertOk()->assertSee('<sitemapindex', false);
+
+        $chunk = collect($indexed['files'])->first(fn (string $file): bool => $file !== 'sitemap.xml');
+        $this->assertNotNull($chunk);
+
+        $this->get(route('sitemap.chunk', ['file' => $chunk]))
+            ->assertOk()
+            ->assertSee('<urlset', false);
     }
 
     public function test_robots_and_catalog_feed(): void
     {
-        $this->get(route('robots'))->assertOk();
+        Setting::setMany('seo', [
+            'robots' => SeoController::defaultRobots(),
+        ]);
+
+        $this->get(route('robots'))
+            ->assertOk()
+            ->assertSee('Sitemap: '.url('/sitemap.xml'), false)
+            ->assertSee('Disallow: /checkout', false);
+
         $this->get(route('feeds.facebook'))
             ->assertOk()
             ->assertSee('"id"', false)
             ->assertSee('Noor Garden Lawn', false);
+    }
+
+    public function test_product_meta_prefers_custom_fields(): void
+    {
+        $product = Product::query()->published()->first();
+        $this->assertNotNull($product);
+
+        $product->update([
+            'meta_title' => 'Custom SEO Title For Product',
+            'meta_description' => 'Custom SEO description for product page.',
+        ]);
+
+        $this->get(route('products.show', $product))
+            ->assertOk()
+            ->assertSee('Custom SEO Title For Product', false)
+            ->assertSee('Custom SEO description for product page.', false);
+    }
+
+    public function test_private_pages_send_noindex(): void
+    {
+        $product = Product::query()->published()->first();
+        session(['cart' => [
+            $product->id => [
+                'product_id' => $product->id,
+                'name' => $product->name,
+                'slug' => $product->slug,
+                'price' => $product->price_bdt,
+                'quantity' => 1,
+                'image' => $product->primary_image,
+                'stitching' => 'unstitched',
+            ],
+        ]]);
+
+        $this->get(route('checkout.show'))
+            ->assertOk()
+            ->assertSee('name="robots" content="noindex,nofollow"', false);
+
+        $user = User::factory()->create(['role' => null]);
+        $this->actingAs($user)
+            ->get(route('account.index'))
+            ->assertOk()
+            ->assertSee('name="robots" content="noindex,nofollow"', false);
     }
 
     public function test_admin_role_gates_panel_access(): void
@@ -186,7 +299,7 @@ class UnifiedStoreTest extends TestCase
         $customer = User::factory()->create(['role' => null]);
         $this->assertFalse($customer->canAccessPanel(filament()->getDefaultPanel()));
 
-        $admin = User::query()->where('email', 'admin@latapa.com')->first();
+        $admin = User::query()->where('email', 'admin@latafa.com')->first();
         $this->assertTrue($admin->canAccessPanel(filament()->getDefaultPanel()));
     }
 
@@ -235,10 +348,10 @@ class UnifiedStoreTest extends TestCase
             'payment_method' => 'cod',
         ])->assertRedirect();
 
-        $order = \App\Models\Order::query()->latest('id')->first();
+        $order = Order::query()->latest('id')->first();
         $this->assertEquals(8, $product->fresh()->stock_qty);
 
-        \App\Models\ReturnRequest::query()->create([
+        ReturnRequest::query()->create([
             'order_id' => $order->id,
             'type' => 'return',
             'status' => 'pending',
@@ -259,7 +372,7 @@ class UnifiedStoreTest extends TestCase
 
     public function test_redirects_middleware_applies(): void
     {
-        \App\Models\Redirect::query()->updateOrCreate(
+        Redirect::query()->updateOrCreate(
             ['from_path' => '/legacy-test-path'],
             ['to_path' => '/collections/unstitched-lawn', 'status_code' => 301]
         );
@@ -284,15 +397,15 @@ class UnifiedStoreTest extends TestCase
 
     public function test_role_matrix_staff_access(): void
     {
-        $this->assertTrue(\App\Support\StaffAccess::canManageCatalog() === false);
+        $this->assertTrue(StaffAccess::canManageCatalog() === false);
 
         $this->actingAs(User::factory()->create(['role' => 'content_editor']));
-        $this->assertTrue(\App\Support\StaffAccess::canManageCatalog());
-        $this->assertFalse(\App\Support\StaffAccess::canManageOrders());
+        $this->assertTrue(StaffAccess::canManageCatalog());
+        $this->assertFalse(StaffAccess::canManageOrders());
 
         $this->actingAs(User::factory()->create(['role' => 'order_manager']));
-        $this->assertTrue(\App\Support\StaffAccess::canManageOrders());
-        $this->assertFalse(\App\Support\StaffAccess::canManageCatalog());
+        $this->assertTrue(StaffAccess::canManageOrders());
+        $this->assertFalse(StaffAccess::canManageCatalog());
     }
 
     public function test_wishlist_toggle(): void
@@ -342,7 +455,7 @@ class UnifiedStoreTest extends TestCase
     public function test_about_and_edit_pages_render(): void
     {
         $this->get(route('about'))->assertOk();
-        $collection = \App\Models\Collection::query()->where('is_published', true)->first();
+        $collection = Collection::query()->where('is_published', true)->first();
         if ($collection) {
             $this->get(route('edits.show', $collection))->assertOk();
         }
@@ -356,8 +469,8 @@ class UnifiedStoreTest extends TestCase
             'catalog_feed_enabled' => true,
         ]);
 
-        \Illuminate\Support\Facades\Http::fake([
-            'graph.facebook.com/*' => \Illuminate\Support\Facades\Http::response(['events_received' => 1], 200),
+        Http::fake([
+            'graph.facebook.com/*' => Http::response(['events_received' => 1], 200),
         ]);
 
         $product = Product::query()->published()->first();
@@ -384,7 +497,7 @@ class UnifiedStoreTest extends TestCase
             'payment_method' => 'cod',
         ])->assertRedirect();
 
-        \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), 'graph.facebook.com'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'graph.facebook.com'));
     }
 
     public function test_socialite_redirect_respects_auth_toggle(): void
@@ -399,11 +512,11 @@ class UnifiedStoreTest extends TestCase
         $abstractUser->shouldReceive('getName')->andReturn('Google Guest');
         $abstractUser->shouldReceive('getEmail')->andReturn('google.guest@example.com');
 
-        $provider = \Mockery::mock(\Laravel\Socialite\Contracts\Provider::class);
+        $provider = \Mockery::mock(Provider::class);
         $provider->shouldReceive('redirect')->andReturn(redirect('https://accounts.google.com/o/oauth2/auth'));
         $provider->shouldReceive('user')->andReturn($abstractUser);
 
-        \Laravel\Socialite\Facades\Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 
         $this->get(route('social.redirect', 'google'))->assertRedirect('https://accounts.google.com/o/oauth2/auth');
 

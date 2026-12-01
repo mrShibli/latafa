@@ -17,7 +17,7 @@
     </section>
     <section id="returns">
         <h2 class="font-display text-2xl tracking-display">Returns</h2>
-        <p class="mt-4 text-muted">Custom-stitched garments are generally non-returnable except for proven atelier defects.</p>
+        <p class="mt-4 text-muted">We accept returns. Unstitched and ready-to-wear pieces can be returned within 7 days if unused with tags. Custom-stitched pieces can also be returned when there is a clear size or atelier issue; contact us within 48 hours of delivery.</p>
     </section>
 @elseif ($slug === 'privacy')
     <section id="collect">
@@ -34,7 +34,7 @@
     </section>
     <section id="rights">
         <h2 class="font-display text-2xl tracking-display">Your Rights</h2>
-        <p class="mt-4 text-muted">Request access or deletion via hello@latapa.com.</p>
+        <p class="mt-4 text-muted">Request access or deletion via hello@latafa.com.</p>
     </section>
 @else
     <section id="orders">
@@ -43,7 +43,7 @@
     </section>
     <section id="stitching">
         <h2 class="font-display text-2xl tracking-display">Custom Stitching</h2>
-        <p class="mt-4 text-muted">Confirmed custom pieces are made-to-order and generally non-returnable.</p>
+        <p class="mt-4 text-muted">Confirmed custom pieces are made-to-order. Returns are accepted for clear size or atelier issues if you contact us within 48 hours of delivery.</p>
     </section>
     <section id="pricing">
         <h2 class="font-display text-2xl tracking-display">Pricing</h2>
@@ -51,6 +51,6 @@
     </section>
     <section id="liability">
         <h2 class="font-display text-2xl tracking-display">Liability</h2>
-        <p class="mt-4 text-muted">Latapa’s liability is limited to the value of the order.</p>
+        <p class="mt-4 text-muted">Latafa’s liability is limited to the value of the order.</p>
     </section>
 @endif

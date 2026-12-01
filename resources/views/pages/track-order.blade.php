@@ -3,7 +3,7 @@
 @push('meta')
     <x-seo.meta
         title="Track Order"
-        description="Track your Latapa order with order ID and phone number."
+        description="Track your Latafa order with order ID and phone number."
         :canonical="route('orders.track')"
     />
 @endpush
@@ -24,15 +24,18 @@
             @csrf
             <div>
                 <label class="label-quiet" for="number">Order ID</label>
-                <input id="number" name="number" type="text" value="{{ old('number', $number ?? request('number')) }}" placeholder="LTP-1048" required class="field-box">
+                <input id="number" name="number" type="text" value="{{ old('number', $number ?? request('number')) }}" placeholder="LTF-1048" required class="field-box">
+                @error('number')
+                    <p class="mt-2 text-sm text-accent">{{ $message }}</p>
+                @enderror
             </div>
             <div>
                 <label class="label-quiet" for="phone">Phone Number</label>
-                <input id="phone" name="phone" type="tel" value="{{ old('phone', $phone ?? '') }}" placeholder="01XXXXXXXXX" required class="field-box">
+                <input id="phone" name="phone" type="tel" value="{{ old('phone', $phone ?? request('phone')) }}" placeholder="01XXXXXXXXX" required class="field-box">
+                @error('phone')
+                    <p class="mt-2 text-sm text-accent">{{ $message }}</p>
+                @enderror
             </div>
-            @error('phone')
-                <p class="text-sm text-accent">{{ $message }}</p>
-            @enderror
             <button type="submit" class="btn-primary">Track</button>
         </form>
 

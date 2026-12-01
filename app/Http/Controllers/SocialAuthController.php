@@ -36,8 +36,8 @@ class SocialAuthController extends Controller
 
         if (! $user) {
             $user = User::query()->create([
-                'name' => $socialUser->getName() ?: 'Latapa Guest',
-                'email' => $socialUser->getEmail() ?: $provider.'_'.$socialUser->getId().'@latapa.local',
+                'name' => $socialUser->getName() ?: 'Latafa Guest',
+                'email' => $socialUser->getEmail() ?: $provider.'_'.$socialUser->getId().'.local',
                 'password' => Str::password(32),
                 $idField => $socialUser->getId(),
             ]);

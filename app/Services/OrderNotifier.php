@@ -26,7 +26,7 @@ class OrderNotifier
         if ($to) {
             try {
                 Mail::raw($body, function ($message) use ($to, $order) {
-                    $message->to($to)->subject('Latapa order '.$order->number);
+                    $message->to($to)->subject('Latafa order '.$order->number);
                 });
             } catch (\Throwable $e) {
                 Log::warning('Order email failed', ['order' => $order->number, 'error' => $e->getMessage()]);

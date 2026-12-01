@@ -17,11 +17,14 @@ class CollectionForm
     {
         return $schema->components([
             TextInput::make('name')
+                ->label('Name (EN)')
                 ->required()
                 ->live(onBlur: true)
                 ->afterStateUpdated(fn ($state, callable $set) => $set('slug', Str::slug((string) $state))),
+            TextInput::make('name_bn')->label('Name (BN)')->helperText('Optional Bangla'),
             TextInput::make('slug')->required()->unique(ignoreRecord: true),
-            Textarea::make('description')->columnSpanFull(),
+            Textarea::make('description')->label('Description (EN)')->columnSpanFull(),
+            Textarea::make('description_bn')->label('Description (BN)')->columnSpanFull(),
             FileUpload::make('hero_image')->image()->directory('collections'),
             Toggle::make('is_published')->default(true),
             DateTimePicker::make('starts_at'),
@@ -32,8 +35,10 @@ class CollectionForm
                 ->searchable()
                 ->preload()
                 ->columnSpanFull(),
-            TextInput::make('meta_title'),
-            Textarea::make('meta_description')->columnSpanFull(),
+            TextInput::make('meta_title')->label('Meta title (EN)'),
+            TextInput::make('meta_title_bn')->label('Meta title (BN)'),
+            Textarea::make('meta_description')->label('Meta description (EN)')->columnSpanFull(),
+            Textarea::make('meta_description_bn')->label('Meta description (BN)')->columnSpanFull(),
         ]);
     }
 }

@@ -26,8 +26,8 @@ class CheckMaintenance
 
             if (! $isStaff) {
                 return response()->view('pages.maintenance', [
-                    'brand' => Setting::getValue('general', 'brand_name', 'LATAPA'),
-                    'email' => Setting::getValue('general', 'email', 'hello@latapa.com'),
+                    'brand' => Setting::getValue('general', 'brand_name', 'Latafa'),
+                    'email' => Setting::getValue('general', 'email', 'hello@latafa.com'),
                 ], 503);
             }
         }

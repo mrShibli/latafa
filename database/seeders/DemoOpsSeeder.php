@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Http\Controllers\SeoController;
 use App\Models\ActivityLog;
 use App\Models\Address;
 use App\Models\Category;
@@ -53,7 +54,7 @@ class DemoOpsSeeder extends Seeder
         $this->seedSettings();
 
         ActivityLog::record('demo.seeded', null, [
-            'staff' => ['admin@latapa.com', 'orders@latapa.com', 'content@latapa.com'],
+            'staff' => ['admin@latafa.com', 'orders@latafa.com', 'content@latafa.com'],
             'customers' => $customers->pluck('email')->all(),
             'note' => 'Full admin feature demo dataset',
         ]);
@@ -61,19 +62,19 @@ class DemoOpsSeeder extends Seeder
 
     private function seedStaff(): User
     {
-        $admin = User::query()->where('email', 'admin@latapa.com')->first()
+        $admin = User::query()->where('email', 'admin@latafa.com')->first()
             ?? User::query()->updateOrCreate(
-                ['email' => 'admin@latapa.com'],
-                ['name' => 'Latapa Admin', 'password' => Hash::make('password'), 'role' => 'super_admin', 'phone' => '01700000000']
+                ['email' => 'admin@latafa.com'],
+                ['name' => 'Latafa Admin', 'password' => Hash::make('password'), 'role' => 'super_admin', 'phone' => '01700000000']
             );
 
         User::query()->updateOrCreate(
-            ['email' => 'orders@latapa.com'],
+            ['email' => 'orders@latafa.com'],
             ['name' => 'Order Manager', 'password' => Hash::make('password'), 'role' => 'order_manager', 'phone' => '01710000001']
         );
 
         User::query()->updateOrCreate(
-            ['email' => 'content@latapa.com'],
+            ['email' => 'content@latafa.com'],
             ['name' => 'Content Editor', 'password' => Hash::make('password'), 'role' => 'content_editor', 'phone' => '01710000002']
         );
 
@@ -110,8 +111,10 @@ class DemoOpsSeeder extends Seeder
                 'image' => '/images/lookbook/'.$file,
                 'banner_image' => '/images/lookbook/'.$file,
                 'og_image' => '/images/lookbook/'.$file,
-                'meta_title' => $category->name.' | Latapa',
-                'meta_description' => 'Shop '.$category->name.' at Latapa — quiet luxury Pakistani ethnic wear in Bangladesh.',
+                'meta_title' => $category->name.' | Latafa',
+                'meta_description' => 'Shop '.$category->name.' at Latafa. Bangladesh-designed ethnic and festive fashion.',
+                'name_bn' => $category->name,
+                'description_bn' => $category->description,
                 'collection_settings' => [
                     'default_sort' => 'newest',
                     'filters' => ['price', 'fabric', 'stitching', 'size', 'tag'],
@@ -153,7 +156,7 @@ class DemoOpsSeeder extends Seeder
                 'starts_at' => now()->subDays(7),
                 'ends_at' => now()->addDays(30),
                 'meta_title' => 'Eid Moonlight Edit',
-                'meta_description' => 'Latapa festive edit for Eid.',
+                'meta_description' => 'Latafa festive edit for Eid.',
             ]
         );
 
@@ -216,9 +219,9 @@ class DemoOpsSeeder extends Seeder
                 'is_bestseller' => true,
                 'compare_at_bdt' => (int) round($product->price_bdt * 1.15),
                 'og_image' => $product->primary_image,
-                'meta_title' => $product->name.' | Latapa',
+                'meta_title' => $product->name.' | Latafa',
                 'meta_description' => Str::limit(strip_tags((string) $product->description), 140),
-                'primary_image_alt' => $product->name.' — Latapa ethnic wear',
+                'primary_image_alt' => $product->name.' — Latafa ethnic wear',
             ]);
         });
 
@@ -250,7 +253,7 @@ class DemoOpsSeeder extends Seeder
 
     private function seedCoupons(): void
     {
-        Coupon::query()->updateOrCreate(['code' => 'LATAPA10'], [
+        Coupon::query()->updateOrCreate(['code' => 'LATAFA10'], [
             'type' => 'percent', 'value' => 10, 'min_subtotal' => 0, 'is_active' => true,
         ]);
         Coupon::query()->updateOrCreate(['code' => 'EID500'], [
@@ -333,7 +336,7 @@ class DemoOpsSeeder extends Seeder
             $subtotal = $product->price_bdt;
             $shipping = $index % 2 === 0 ? 80 : 150;
             $order = Order::query()->updateOrCreate(
-                ['number' => 'LTP-DEMO-'.(1001 + $index)],
+                ['number' => 'LTF-DEMO-'.(1001 + $index)],
                 [
                     'user_id' => $customer->getKey(),
                     'customer_name' => $customer->name,
@@ -345,11 +348,14 @@ class DemoOpsSeeder extends Seeder
                     'payment_method' => $index === 0 ? 'cod' : ['cod', 'bkash', 'nagad', 'card'][$index % 4],
                     'payment_status' => in_array($status, ['delivered', 'shipped'], true) ? 'paid' : 'unpaid',
                     'payment_reference' => $status === 'delivered' ? 'TRX-DEMO-'.$index : null,
-                    'promo_code' => $index === 1 ? 'LATAPA10' : null,
+                    'promo_code' => $index === 1 ? 'LATAFA10' : null,
                     'subtotal_bdt' => $subtotal,
                     'shipping_bdt' => $shipping,
                     'discount_bdt' => $index === 1 ? (int) round($subtotal * 0.1) : 0,
                     'total_bdt' => max(0, $subtotal + $shipping - ($index === 1 ? (int) round($subtotal * 0.1) : 0)),
+                    'advance_bdt' => in_array($status, ['delivered', 'shipped'], true)
+                        ? max(0, $subtotal + $shipping - ($index === 1 ? (int) round($subtotal * 0.1) : 0))
+                        : (int) round(($subtotal + $shipping) * 0.3),
                     'status' => $status,
                     'courier_name' => in_array($status, ['shipped', 'delivered'], true) ? 'Pathao Parcel' : null,
                     'courier_tracking_number' => in_array($status, ['shipped', 'delivered'], true) ? 'PTH'.$index.'9988' : null,
@@ -384,7 +390,7 @@ class DemoOpsSeeder extends Seeder
             ]);
         }
 
-        $shipped = Order::query()->where('number', 'LTP-DEMO-1004')->first();
+        $shipped = Order::query()->where('number', 'LTF-DEMO-1004')->first();
         if ($shipped) {
             ReturnRequest::query()->updateOrCreate(
                 ['order_id' => $shipped->getKey()],
@@ -405,8 +411,8 @@ class DemoOpsSeeder extends Seeder
             ['name' => 'Ayesha Rahman', 'order_id' => null, 'status' => 'new']
         );
         ContactMessage::query()->updateOrCreate(
-            ['contact' => 'hello@example.com', 'message' => 'Where is my order LTP-DEMO-1004?'],
-            ['name' => 'Nusrat Jahan', 'order_id' => 'LTP-DEMO-1004', 'status' => 'open']
+            ['contact' => 'hello@example.com', 'message' => 'Where is my order LTF-DEMO-1004?'],
+            ['name' => 'Nusrat Jahan', 'order_id' => 'LTF-DEMO-1004', 'status' => 'open']
         );
         ContactMessage::query()->updateOrCreate(
             ['contact' => '01933334444', 'message' => 'Do you stitch gharara with custom length?'],
@@ -475,16 +481,15 @@ class DemoOpsSeeder extends Seeder
     private function seedSettings(): void
     {
         Setting::setMany('general', [
-            'brand_name' => 'LATAPA',
-            'announcement' => 'Complimentary atelier consultation on festive orders',
+            'brand_name' => 'Latafa',
             'announcement_enabled' => true,
             'whatsapp' => '8801700000000',
             'phone' => '+880 9611-900000',
-            'email' => 'hello@latapa.com',
+            'email' => 'hello@latafa.com',
             'hours' => 'Sat–Thu · 11:00 AM – 7:00 PM',
-            'instagram' => 'https://instagram.com/latapa',
-            'facebook' => 'https://facebook.com/latapa',
-            'copyright' => '© '.date('Y').' Latapa. All rights reserved.',
+            'instagram' => 'https://instagram.com/latafa',
+            'facebook' => 'https://facebook.com/latafa',
+            'copyright' => '© '.date('Y').' Latafa. All rights reserved.',
             'logo' => '/images/lookbook/hero.webp',
             'favicon' => '/images/lookbook/hero.webp',
             'maintenance' => false,
@@ -494,8 +499,10 @@ class DemoOpsSeeder extends Seeder
                 ['label' => 'Track Order', 'url' => '/track-order', 'location' => 'footer'],
                 ['label' => 'About', 'url' => '/about', 'location' => 'footer'],
                 ['label' => 'Contact', 'url' => '/contact', 'location' => 'footer'],
+                ['label' => 'Wholesale', 'url' => '/wholesale', 'location' => 'footer'],
                 ['label' => 'Eid Moonlight', 'url' => '/edits/eid-moonlight', 'location' => 'header'],
             ],
+            'announcement' => 'Design, fabric, and fair price in balance',
         ]);
 
         Setting::setMany('seo', [
@@ -504,13 +511,25 @@ class DemoOpsSeeder extends Seeder
             'capi_token' => '',
             'capi_test_code' => 'TEST12345',
             'catalog_feed_enabled' => true,
-            'robots' => "User-agent: *\nAllow: /\nSitemap: ".url('/sitemap.xml'),
+            'robots' => SeoController::defaultRobots(),
+            'google_site_verification' => '',
+            'bing_site_verification' => '',
             'head_scripts' => '<!-- demo head script -->',
             'body_scripts' => '<!-- demo body script -->',
             'boost_domain_verified' => true,
             'boost_pixel_installed' => true,
             'boost_catalog_connected' => false,
             'boost_capi_tested' => false,
+        ]);
+
+        Setting::setMany('sitemap', [
+            'urls_per_file' => 5000,
+            'feed_description_limit' => 5000,
+            'include_static' => true,
+            'include_categories' => true,
+            'include_products' => true,
+            'include_collections' => true,
+            'include_policies' => true,
         ]);
 
         Setting::setMany('auth', [

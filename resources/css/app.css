@@ -106,7 +106,7 @@ html.lenis body {
     overflow: hidden;
 }
 
-@keyframes latapaKenBurns {
+@keyframes latafaKenBurns {
     from {
         transform: scale(1) translate3d(0, 0, 0);
     }

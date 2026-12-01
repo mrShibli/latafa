@@ -2,12 +2,12 @@
 
 namespace App\Filament\Resources\Categories\Schemas;
 
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Components\CheckboxList;
-use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
@@ -20,10 +20,12 @@ class CategoryForm
         return $schema->components([
             Tabs::make('Category')->columnSpanFull()->tabs([
                 Tab::make('General')->schema([
-                    TextInput::make('name')->required()->live(onBlur: true)
+                    TextInput::make('name')->label('Name (EN)')->required()->live(onBlur: true)
                         ->afterStateUpdated(fn ($state, callable $set) => $set('slug', Str::slug((string) $state))),
+                    TextInput::make('name_bn')->label('Name (BN)')->helperText('Optional Bangla'),
                     TextInput::make('slug')->required()->unique(ignoreRecord: true),
-                    Textarea::make('description')->rows(3)->columnSpanFull(),
+                    Textarea::make('description')->label('Description (EN)')->rows(3)->columnSpanFull(),
+                    Textarea::make('description_bn')->label('Description (BN)')->rows(3)->columnSpanFull(),
                     FileUpload::make('image')->image()->directory('categories'),
                     FileUpload::make('banner_image')->image()->directory('categories'),
                     TextInput::make('sort_order')->numeric()->default(0),
@@ -53,10 +55,12 @@ class CategoryForm
                     Textarea::make('collection_settings.empty_state')->rows(2),
                 ]),
                 Tab::make('SEO')->schema([
-                    TextInput::make('meta_title'),
-                    Textarea::make('meta_description')->rows(3),
+                    TextInput::make('meta_title')->label('Meta title (EN)'),
+                    TextInput::make('meta_title_bn')->label('Meta title (BN)'),
+                    Textarea::make('meta_description')->label('Meta description (EN)')->rows(3),
+                    Textarea::make('meta_description_bn')->label('Meta description (BN)')->rows(3),
                     FileUpload::make('og_image')->image()->directory('seo'),
-                ]),
+                ])->columns(2),
             ]),
         ]);
     }

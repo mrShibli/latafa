@@ -16,6 +16,8 @@ class OrdersRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('number'),
                 TextColumn::make('total_bdt')->money('BDT', divideBy: 1),
+                TextColumn::make('advance_bdt')->label('Advance')->money('BDT', divideBy: 1),
+                TextColumn::make('payment_status')->badge(),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('created_at')->dateTime(),
             ]);

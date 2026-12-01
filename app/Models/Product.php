@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\CatalogPdfService;
+use App\Support\Concerns\HasLocalizedAttributes;
+use App\Support\Pricing;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,6 +30,8 @@ use Illuminate\Support\Facades\Auth;
  * @property array<int, string>|null $catalog_images
  * @property string|null $catalog_pdf
  * @property int $price_bdt
+ * @property int|null $cost_bdt
+ * @property float|null $profit_margin_percent
  * @property int|null $compare_at_bdt
  * @property int|null $stitched_price_bdt
  * @property int $stock_qty
@@ -42,6 +47,7 @@ use Illuminate\Support\Facades\Auth;
  */
 class Product extends Model
 {
+    use HasLocalizedAttributes;
     use SoftDeletes;
 
     protected $fillable = [
@@ -49,10 +55,14 @@ class Product extends Model
         'fabric_id',
         'size_chart_id',
         'name',
+        'name_bn',
         'slug',
         'fabric',
         'subtitle',
+        'subtitle_bn',
         'price_bdt',
+        'cost_bdt',
+        'profit_margin_percent',
         'compare_at_bdt',
         'stitched_price_bdt',
         'sku',
@@ -65,21 +75,27 @@ class Product extends Model
         'primary_image',
         'cover_image',
         'primary_image_alt',
+        'primary_image_alt_bn',
         'hover_image',
         'gallery',
         'video_url',
         'catalog_pdf',
         'catalog_images',
         'description',
+        'description_bn',
         'care',
+        'care_bn',
         'measurements',
+        'measurements_bn',
         'in_stock',
         'stock_qty',
         'low_stock_threshold',
         'track_inventory',
         'enabled_sizes',
         'meta_title',
+        'meta_title_bn',
         'meta_description',
+        'meta_description_bn',
         'og_image',
         'published_at',
     ];
@@ -98,11 +114,22 @@ class Product extends Model
             'in_stock' => 'boolean',
             'track_inventory' => 'boolean',
             'price_bdt' => 'integer',
+            'cost_bdt' => 'integer',
+            'profit_margin_percent' => 'float',
             'compare_at_bdt' => 'integer',
             'stitched_price_bdt' => 'integer',
             'stock_qty' => 'integer',
             'published_at' => 'datetime',
         ];
+    }
+
+    public function applyPricingFromMargin(): void
+    {
+        $selling = Pricing::sellingFromCost($this->cost_bdt, $this->profit_margin_percent);
+
+        if ($selling !== null) {
+            $this->price_bdt = $selling;
+        }
     }
 
     /**
@@ -172,7 +199,7 @@ class Product extends Model
 
     public function mediaUrl(?string $path): ?string
     {
-        return app(\App\Services\CatalogPdfService::class)->publicUrl($path);
+        return app(CatalogPdfService::class)->publicUrl($path);
     }
 
     public function coverUrl(): ?string
@@ -188,7 +215,7 @@ class Product extends Model
      */
     public function catalogPreviewUrls(): array
     {
-        $service = app(\App\Services\CatalogPdfService::class);
+        $service = app(CatalogPdfService::class);
         $pages = $this->catalog_images ?: [];
 
         if ($pages === []) {
@@ -243,7 +270,7 @@ class Product extends Model
         ]);
 
         if ($wasOut && $this->stock_qty > 0) {
-            \App\Models\StockAlert::query()
+            StockAlert::query()
                 ->where('product_id', $this->id)
                 ->where('notified', false)
                 ->update([

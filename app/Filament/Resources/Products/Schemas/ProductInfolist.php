@@ -66,6 +66,18 @@ class ProductInfolist
                     ->boolean(),
                 IconEntry::make('is_new')
                     ->boolean(),
+                TextEntry::make('cost_bdt')
+                    ->label('Cost')
+                    ->numeric()
+                    ->placeholder('-'),
+                TextEntry::make('profit_margin_percent')
+                    ->label('Profit margin %')
+                    ->numeric()
+                    ->placeholder('-'),
+                TextEntry::make('price_bdt')
+                    ->label('Selling')
+                    ->numeric()
+                    ->placeholder('-'),
                 TextEntry::make('compare_at_bdt')
                     ->numeric()
                     ->placeholder('-'),

@@ -16,7 +16,7 @@
     </style>
 </head>
 <body>
-    <h1>LATAPA · Packing Slip</h1>
+    <h1>Latafa · Packing Slip</h1>
     <p class="muted">{{ $order->number }} · {{ $order->created_at?->format('d M Y H:i') }}</p>
 
     <div class="box">

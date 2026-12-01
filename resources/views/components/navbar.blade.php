@@ -2,6 +2,7 @@
 
 @php
     /** @var \Illuminate\Support\Collection<int, \App\Models\Category> $categories */
+    $locale = app()->getLocale();
 @endphp
 
 <header
@@ -32,7 +33,7 @@
                 :aria-expanded="mobileOpen.toString()"
                 aria-controls="mobile-nav"
             >
-                Menu
+                {{ __('Menu') }}
             </button>
 
             <div class="hidden items-center gap-4 whitespace-nowrap lg:gap-6 md:flex">
@@ -41,36 +42,41 @@
                         href="{{ route('collections.show', $category) }}"
                         class="shrink-0 whitespace-nowrap text-xs uppercase tracking-eyebrow text-ink/80 transition-colors duration-300 hover:text-accent"
                     >
-                        {{ $category->name }}
+                        {{ $category->t('name') }}
                     </a>
                 @endforeach
             </div>
         </div>
 
         <a href="{{ route('home') }}" class="absolute left-1/2 -translate-x-1/2 font-display text-3xl tracking-display text-ink md:text-4xl">
-            LATAPA
+            LATAFA
         </a>
 
-        <div class="flex min-w-0 flex-1 items-center justify-end gap-4 whitespace-nowrap md:gap-5">
+        <div class="flex min-w-0 flex-1 items-center justify-end gap-3 whitespace-nowrap md:gap-5">
+            <div class="hidden items-center gap-2 text-[10px] uppercase tracking-eyebrow sm:flex" aria-label="Language">
+                <a href="{{ switch_locale_url('bn') }}" class="{{ $locale === 'bn' ? 'text-accent' : 'text-muted hover:text-accent' }}">বাং</a>
+                <span class="text-muted/40">/</span>
+                <a href="{{ switch_locale_url('en') }}" class="{{ $locale === 'en' ? 'text-accent' : 'text-muted hover:text-accent' }}">EN</a>
+            </div>
             <a href="{{ route('search') }}" class="shrink-0 whitespace-nowrap text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent">
-                Search
+                {{ __('Search') }}
             </a>
             @auth
                 <a href="{{ route('account.index') }}" class="hidden shrink-0 whitespace-nowrap text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent sm:inline">
-                    Account
+                    {{ __('Account') }}
                 </a>
             @else
                 <a href="{{ route('login') }}" class="hidden shrink-0 whitespace-nowrap text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent sm:inline">
-                    Sign In
+                    {{ __('Sign In') }}
                 </a>
             @endauth
             <button
                 type="button"
                 class="shrink-0 whitespace-nowrap text-xs uppercase tracking-eyebrow text-ink transition-colors duration-300 hover:text-accent"
-                @click="$store.cart.toggle()"
-                aria-label="Open cart"
+                @click="$store.cart.openOrCheckout()"
+                aria-label="{{ __('Open cart') }}"
             >
-                Bag
+                {{ __('Bag') }}
                 <span x-text="`(${$store.cart.count})`"></span>
             </button>
         </div>
@@ -87,18 +93,23 @@
             @foreach ($categories as $category)
                 <li>
                     <a href="{{ route('collections.show', $category) }}" class="font-display text-2xl text-ink" @click="mobileOpen = false">
-                        {{ $category->name }}
+                        {{ $category->t('name') }}
                     </a>
                 </li>
             @endforeach
-            <li><a href="{{ route('search') }}" class="text-sm uppercase tracking-eyebrow text-muted">Search</a></li>
-            <li><a href="{{ route('size-guide') }}" class="text-sm uppercase tracking-eyebrow text-muted">Size Guide</a></li>
-            <li><a href="{{ route('orders.track') }}" class="text-sm uppercase tracking-eyebrow text-muted">Track Order</a></li>
+            <li><a href="{{ route('search') }}" class="text-sm uppercase tracking-eyebrow text-muted">{{ __('Search') }}</a></li>
+            <li><a href="{{ route('size-guide') }}" class="text-sm uppercase tracking-eyebrow text-muted">{{ __('Size Guide') }}</a></li>
+            <li><a href="{{ route('orders.track') }}" class="text-sm uppercase tracking-eyebrow text-muted">{{ __('Track Order') }}</a></li>
+            <li><a href="{{ route('wholesale') }}" class="text-sm uppercase tracking-eyebrow text-muted">{{ __('Wholesale') }}</a></li>
+            <li class="flex gap-4 pt-2">
+                <a href="{{ switch_locale_url('bn') }}" class="text-sm uppercase tracking-eyebrow {{ $locale === 'bn' ? 'text-accent' : 'text-muted' }}">বাংলা</a>
+                <a href="{{ switch_locale_url('en') }}" class="text-sm uppercase tracking-eyebrow {{ $locale === 'en' ? 'text-accent' : 'text-muted' }}">English</a>
+            </li>
             <li>
                 @auth
-                    <a href="{{ route('account.index') }}" class="text-sm uppercase tracking-eyebrow text-muted">Account</a>
+                    <a href="{{ route('account.index') }}" class="text-sm uppercase tracking-eyebrow text-muted">{{ __('Account') }}</a>
                 @else
-                    <a href="{{ route('login') }}" class="text-sm uppercase tracking-eyebrow text-muted">Sign In</a>
+                    <a href="{{ route('login') }}" class="text-sm uppercase tracking-eyebrow text-muted">{{ __('Sign In') }}</a>
                 @endauth
             </li>
         </ul>

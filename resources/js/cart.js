@@ -1,7 +1,66 @@
+function csrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+}
+
+function cartHeaders() {
+    return {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-CSRF-TOKEN': csrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
+    };
+}
+
+async function parseCartError(response) {
+    try {
+        const data = await response.json();
+        if (data.message) {
+            return data.message;
+        }
+        if (data.errors) {
+            const first = Object.values(data.errors).flat()[0];
+            if (first) {
+                return first;
+            }
+        }
+    } catch {
+        // ignore
+    }
+
+    return 'Something went wrong. Please try again.';
+}
+
+function showCartToast(message, isError = true) {
+    if (!message) {
+        return;
+    }
+
+    let el = document.getElementById('latafa-cart-toast');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'latafa-cart-toast';
+        el.setAttribute('role', 'status');
+        el.className = 'fixed bottom-6 left-1/2 z-[60] max-w-sm -translate-x-1/2 px-5 py-3 text-center text-xs uppercase tracking-eyebrow shadow-lg transition-opacity duration-300';
+        document.body.appendChild(el);
+    }
+
+    el.textContent = message;
+    el.style.background = isError ? '#1C1B1A' : '#8C6D46';
+    el.style.color = '#F7F4EF';
+    el.style.opacity = '1';
+
+    clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(() => {
+        el.style.opacity = '0';
+    }, 3200);
+}
+
 export function createCartStore(initialItems = []) {
     return {
         open: false,
         items: initialItems,
+        pending: false,
+        lastError: null,
 
         get count() {
             return this.items.reduce((sum, item) => sum + item.quantity, 0);
@@ -15,6 +74,14 @@ export function createCartStore(initialItems = []) {
             this.open = !this.open;
         },
 
+        openOrCheckout() {
+            if (this.count > 0) {
+                window.location.href = '/checkout';
+                return;
+            }
+            this.open = true;
+        },
+
         show() {
             this.open = true;
         },
@@ -23,77 +90,131 @@ export function createCartStore(initialItems = []) {
             this.open = false;
         },
 
-        async add(payload) {
-            const response = await fetch('/cart', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                },
-                body: JSON.stringify(payload),
-            });
-
-            if (!response.ok) {
-                return;
+        async add(payload, { openDrawer = true } = {}) {
+            if (this.pending) {
+                return false;
             }
 
-            const data = await response.json();
-            this.items = data.items;
-            this.open = true;
+            this.pending = true;
+            this.lastError = null;
 
-            if (typeof window.latapaTrack === 'function') {
-                window.latapaTrack('AddToCart', {
-                    content_ids: [payload.sku || payload.product_id].filter(Boolean),
-                    content_name: payload.name,
-                    content_type: 'product',
-                    value: payload.price,
-                    currency: 'BDT',
-                    contents: [{
-                        id: payload.product_id,
-                        quantity: payload.quantity || 1,
-                        item_price: payload.price,
-                    }],
+            try {
+                const response = await fetch('/cart', {
+                    method: 'POST',
+                    headers: cartHeaders(),
+                    body: JSON.stringify(payload),
                 });
+
+                if (!response.ok) {
+                    const message = await parseCartError(response);
+                    this.lastError = message;
+                    showCartToast(message);
+                    return false;
+                }
+
+                const data = await response.json();
+                this.items = data.items;
+                if (openDrawer) {
+                    this.open = true;
+                }
+
+                if (typeof window.latafaTrack === 'function') {
+                    window.latafaTrack('AddToCart', {
+                        content_ids: [payload.sku || payload.product_id].filter(Boolean),
+                        content_name: payload.name,
+                        content_type: 'product',
+                        value: payload.price,
+                        currency: 'BDT',
+                        contents: [{
+                            id: payload.product_id,
+                            quantity: payload.quantity || 1,
+                            item_price: payload.price,
+                        }],
+                    });
+                }
+
+                return true;
+            } catch {
+                this.lastError = 'Network error. Please try again.';
+                showCartToast(this.lastError);
+                return false;
+            } finally {
+                this.pending = false;
             }
+        },
+
+        async buyNow(payload) {
+            const ok = await this.add(payload, { openDrawer: false });
+            if (ok) {
+                window.location.href = '/checkout';
+            }
+            return ok;
         },
 
         async update(productId, quantity, key = null) {
-            const response = await fetch(`/cart/${productId}`, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                },
-                body: JSON.stringify({ quantity, key }),
-            });
-
-            if (!response.ok) {
-                return;
+            if (this.pending) {
+                return false;
             }
 
-            const data = await response.json();
-            this.items = data.items;
+            this.pending = true;
+            this.lastError = null;
+
+            try {
+                const response = await fetch(`/cart/${productId}`, {
+                    method: 'PATCH',
+                    headers: cartHeaders(),
+                    body: JSON.stringify({ quantity, key }),
+                });
+
+                if (!response.ok) {
+                    const message = await parseCartError(response);
+                    this.lastError = message;
+                    showCartToast(message);
+                    return false;
+                }
+
+                const data = await response.json();
+                this.items = data.items;
+                return true;
+            } catch {
+                showCartToast('Network error. Please try again.');
+                return false;
+            } finally {
+                this.pending = false;
+            }
         },
 
         async remove(productId, key = null) {
-            const response = await fetch(`/cart/${productId}`, {
-                method: 'DELETE',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                },
-                body: JSON.stringify({ key }),
-            });
-
-            if (!response.ok) {
-                return;
+            if (this.pending) {
+                return false;
             }
 
-            const data = await response.json();
-            this.items = data.items;
+            this.pending = true;
+            this.lastError = null;
+
+            try {
+                const response = await fetch(`/cart/${productId}`, {
+                    method: 'DELETE',
+                    headers: cartHeaders(),
+                    body: JSON.stringify({ key }),
+                });
+
+                if (!response.ok) {
+                    const message = await parseCartError(response);
+                    this.lastError = message;
+                    showCartToast(message);
+                    return false;
+                }
+
+                const data = await response.json();
+                this.items = data.items;
+                return true;
+            } catch {
+                showCartToast('Network error. Please try again.');
+                return false;
+            } finally {
+                this.pending = false;
+            }
         },
 
         formatPrice(amount) {

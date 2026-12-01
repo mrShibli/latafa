@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Concerns\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -16,8 +17,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Page extends Model
 {
+    use HasLocalizedAttributes;
+
     protected $fillable = [
-        'slug', 'title', 'is_published', 'meta_title', 'meta_description', 'og_image',
+        'slug', 'title', 'title_bn', 'is_published',
+        'meta_title', 'meta_title_bn', 'meta_description', 'meta_description_bn', 'og_image',
     ];
 
     protected function casts(): array

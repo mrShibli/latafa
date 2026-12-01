@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Concerns\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
@@ -15,9 +16,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 class Collection extends Model
 {
+    use HasLocalizedAttributes;
+
     protected $fillable = [
-        'name', 'slug', 'description', 'hero_image', 'is_published',
-        'starts_at', 'ends_at', 'meta_title', 'meta_description',
+        'name', 'name_bn', 'slug', 'description', 'description_bn', 'hero_image', 'is_published',
+        'starts_at', 'ends_at', 'meta_title', 'meta_title_bn', 'meta_description', 'meta_description_bn',
     ];
 
     protected function casts(): array

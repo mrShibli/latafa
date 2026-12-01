@@ -1,7 +1,7 @@
 @extends('layouts.auth')
 
 @push('meta')
-    <x-seo.meta title="Welcome Back" description="Sign in to your Latapa account." :canonical="route('login')" />
+    <x-seo.meta title="Welcome Back" description="Sign in to your Latafa account." :canonical="route('login')" robots="noindex,nofollow" />
 @endpush
 
 @section('content')
@@ -45,7 +45,7 @@
         @endif
 
         <p class="mt-8 text-sm text-muted">
-            New to Latapa?
+            New to Latafa?
             <a href="{{ route('register') }}" class="text-ink underline underline-offset-4 hover:text-accent">Create Account</a>
         </p>
     </div>

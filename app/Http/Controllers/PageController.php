@@ -43,6 +43,13 @@ class PageController extends Controller
         return view('pages.faq', ['page' => $page]);
     }
 
+    public function wholesale(): View
+    {
+        return view('pages.wholesale', [
+            'page' => Page::findBySlug('wholesale'),
+        ]);
+    }
+
     public function contactSubmit(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -54,7 +61,25 @@ class PageController extends Controller
 
         ContactMessage::query()->create($validated);
 
-        return back()->with('status', 'Thank you. Our concierge will reply within one business day.');
+        return back()->with('status', __('Thank you. Our team will reply soon.'));
+    }
+
+    public function wholesaleSubmit(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'contact' => ['required', 'string', 'max:120'],
+            'message' => ['required', 'string', 'max:2000'],
+        ]);
+
+        ContactMessage::query()->create([
+            'name' => $validated['name'],
+            'contact' => $validated['contact'],
+            'order_id' => 'wholesale',
+            'message' => '[Wholesale] '.$validated['message'],
+        ]);
+
+        return back()->with('status', __('Thank you. Our team will reply soon.'));
     }
 
     public function policy(string $slug): View

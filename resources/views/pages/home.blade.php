@@ -2,10 +2,10 @@
 
 @push('meta')
     <x-seo.meta
-        title="Quiet Luxury Pakistani Ethnic Wear"
-        description="LATAPA — luxury Pakistani ethnic wear and pret. Editorial lawn, chiffon, ready-to-wear, and festive edits crafted with quiet atelier restraint."
+        title="{{ locale_is_bn() ? 'প্রিমিয়াম উইমেনস এথনিক ও ফেস্টিভ ফ্যাশন' : 'Premium women\'s ethnic and festive fashion' }}"
+        description="{{ locale_is_bn() ? 'লাতাফা বাংলাদেশে ডিজাইন করা উইমেনস এথনিক ও ফেস্টিভ ওয়্যার। ডিজাইন, ফ্যাব্রিক ও ন্যায্য দামের ভারসাম্য।' : 'Latafa is a Bangladesh-designed women\'s ethnic and festive fashion brand. Design, fabric quality, and fair price in balance.' }}"
         :canonical="route('home')"
-        image="/images/products/noor-garden-front.webp"
+        image="/images/lookbook/hero.webp"
     />
 @endpush
 
@@ -15,18 +15,21 @@
         '@graph' => [
             [
                 '@type' => 'Organization',
-                'name' => 'Latapa',
+                'name' => 'Latafa',
                 'url' => url('/'),
-                'logo' => url('/images/products/noor-garden-front.webp'),
-                'description' => 'Luxury Pakistani ethnic wear and pret e-commerce atelier.',
+                'logo' => url('/images/lookbook/hero.webp'),
+                'description' => 'Bangladesh-designed women\'s ethnic and festive fashion.',
             ],
             [
                 '@type' => 'WebSite',
-                'name' => 'Latapa',
+                'name' => 'Latafa',
                 'url' => url('/'),
                 'potentialAction' => [
                     '@type' => 'SearchAction',
-                    'target' => url('/collections/unstitched-lawn'),
+                    'target' => [
+                        '@type' => 'EntryPoint',
+                        'urlTemplate' => url('/search').'?q={search_term_string}',
+                    ],
                     'query-input' => 'required name=search_term_string',
                 ],
             ],
@@ -51,87 +54,74 @@
         ></div>
 
         <div class="relative z-10 flex h-full flex-col items-center justify-center px-5 text-center text-canvas">
-            <p class="text-xs uppercase tracking-eyebrow">{{ $hero['eyebrow'] ?? 'Pakistani Atelier · Est. Quiet Luxury' }}</p>
-            <h1 class="mt-6 font-display text-6xl tracking-display md:text-8xl">{{ $hero['title'] ?? 'LATAPA' }}</h1>
+            <p class="text-xs uppercase tracking-eyebrow">{{ localized_content($hero, 'eyebrow', locale_is_bn() ? 'উইমেনস ফ্যাশন · বাংলাদেশে ডিজাইন' : 'Women\'s fashion · Designed in Bangladesh') }}</p>
+            <h1 class="mt-6 font-display text-6xl tracking-display md:text-8xl">{{ localized_content($hero, 'title', 'LATAFA') }}</h1>
             <p class="mt-5 max-w-md text-sm font-light leading-relaxed text-canvas/85">
-                {{ $hero['subtitle'] ?? 'Editorial ethnic wear and pret—warm, tactile, and made for considered dressing.' }}
+                {{ localized_content($hero, 'subtitle', locale_is_bn()
+                    ? 'এলিগ্যান্ট এথনিক ও ফেস্টিভ ওয়্যার। ডিজাইন, ফ্যাব্রিক আর দামের ভারসাম্য।'
+                    : 'Elegant ethnic and festive wear. Design, fabric, and price held in balance.') }}
             </p>
-            <a href="{{ $hero['cta_url'] ?? route('collections.show', 'festive-edit') }}" class="mt-10 inline-flex bg-canvas px-8 py-3 text-xs uppercase tracking-eyebrow text-ink transition-colors duration-500 hover:bg-accent hover:text-canvas" style="border-radius: 2px;">
-                {{ $hero['cta_label'] ?? 'Explore the Edit' }}
+            @php
+                $heroCta = $hero['cta_url'] ?? null;
+                if (! $heroCta) {
+                    $fallbackCategory = ($categories ?? collect())->first();
+                    $heroCta = $fallbackCategory
+                        ? route('collections.show', $fallbackCategory)
+                        : route('search');
+                }
+            @endphp
+            <a href="{{ $heroCta }}" class="mt-10 inline-flex bg-canvas px-8 py-3 text-xs uppercase tracking-eyebrow text-ink transition-colors duration-500 hover:bg-accent hover:text-canvas" style="border-radius: 2px;">
+                {{ localized_content($hero, 'cta_label', __('Explore the Edit')) }}
             </a>
         </div>
     </section>
 
-    <section class="mx-auto max-w-7xl px-5 py-20 md:px-10 md:py-28">
-        <div class="mb-12 text-center">
-            <p class="text-xs uppercase tracking-eyebrow text-muted">Curated Categories</p>
-            <h2 class="mt-3 font-display text-4xl tracking-display md:text-5xl">Shop by Edit</h2>
-        </div>
-
-        <div class="grid grid-cols-2 gap-6 md:grid-cols-4 md:gap-8">
-            @foreach ($categories as $category)
-                <a href="{{ route('collections.show', $category) }}" class="group block text-center">
-                    <div class="aspect-[2/3] overflow-hidden bg-surface">
-                        <img
-                            src="/images/lookbook/{{ $category->slug }}.webp"
-                            alt="{{ $category->name }} collection"
-                            width="600"
-                            height="900"
-                            loading="lazy"
-                            class="h-full w-full object-cover transition-transform duration-1000 group-hover:scale-[1.03]"
-                        >
-                    </div>
-                    <p class="mt-5 font-display text-xl text-ink transition-colors group-hover:text-accent">{{ $category->name }}</p>
-                </a>
-            @endforeach
-        </div>
+    <section class="mx-auto max-w-3xl px-5 py-14 text-center md:px-10">
+        <p class="text-sm leading-relaxed text-muted">
+            {{ __('Design, fabric, and fair price in balance. Built around your taste, fit, and expectation.') }}
+        </p>
     </section>
 
     <section class="mx-auto max-w-7xl px-5 pb-20 md:px-10 md:pb-28">
-        <div class="mb-12 flex items-end justify-between gap-6">
-            <div>
-                <p class="text-xs uppercase tracking-eyebrow text-muted">New Arrivals</p>
-                <h2 class="mt-3 font-display text-4xl tracking-display">Featured Pieces</h2>
-            </div>
+        <div class="mb-12 text-center">
+            <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Curated Categories') }}</p>
+            <h2 class="mt-3 font-display text-4xl tracking-display md:text-5xl">{{ __('Shop by Edit') }}</h2>
         </div>
 
-        @include('partials.product-grid', ['products' => $products])
-    </section>
-
-    <section class="bg-surface py-20 md:py-28">
-        <div class="mx-auto max-w-7xl px-5 md:px-10">
-            <div class="mb-12 text-center">
-                <p class="text-xs uppercase tracking-eyebrow text-muted">Fabric Motion</p>
-                <h2 class="mt-3 font-display text-4xl tracking-display">{{ $lookbook['title'] ?? 'Lookbook' }}</h2>
-                <p class="mx-auto mt-4 max-w-lg text-sm text-muted">{{ $lookbook['subtitle'] ?? 'Muted vertical studies of drape, texture, and light.' }}</p>
+        @if (($categories ?? collect())->isEmpty())
+            <p class="py-12 text-center text-sm text-muted">{{ __('New edits are on the way. Explore search meanwhile.') }}</p>
+            <div class="text-center">
+                <a href="{{ route('search') }}" class="text-xs uppercase tracking-eyebrow text-accent underline underline-offset-4">{{ __('Search') }}</a>
             </div>
-
-            <div class="mx-auto grid max-w-4xl grid-cols-2 gap-6 md:grid-cols-3">
-                @foreach (['lookbook-1', 'lookbook-2', 'lookbook-3'] as $index => $clip)
-                    <div class="aspect-[2/3] overflow-hidden bg-canvas">
-                        <img
-                            src="/images/lookbook/{{ $clip }}.webp"
-                            alt="Latapa fabric lookbook study {{ $index + 1 }}"
-                            width="800"
-                            height="1200"
-                            loading="lazy"
-                            class="h-full w-full origin-center object-cover will-change-transform"
-                            style="animation: latapaKenBurns {{ 18 + ($index * 4) }}s ease-in-out infinite alternate;"
-                        >
-                    </div>
+        @else
+            <div class="grid grid-cols-2 gap-6 md:grid-cols-4 md:gap-8">
+                @foreach ($categories as $category)
+                    <a href="{{ route('collections.show', $category) }}" class="group block text-center">
+                        <div class="aspect-[2/3] overflow-hidden bg-surface">
+                            <img
+                                src="/images/lookbook/{{ $category->slug }}.webp"
+                                alt="{{ $category->t('name') }}"
+                                width="600"
+                                height="900"
+                                loading="lazy"
+                                class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                onerror="this.src='/images/lookbook/hero.webp'"
+                            >
+                        </div>
+                        <p class="mt-4 text-xs uppercase tracking-eyebrow">{{ $category->t('name') }}</p>
+                    </a>
                 @endforeach
             </div>
-        </div>
+        @endif
     </section>
-@endsection
 
-@push('scripts')
-<script>
-    document.querySelectorAll('[data-parallax]').forEach((el) => {
-        window.addEventListener('scroll', () => {
-            const offset = window.scrollY * 0.15;
-            el.style.transform = `scale(1.05) translate3d(0, ${offset}px, 0)`;
-        }, { passive: true });
-    });
-</script>
-@endpush
+    @if (($products ?? collect())->isNotEmpty())
+        <section class="mx-auto max-w-7xl px-5 pb-20 md:px-10 md:pb-28">
+            <div class="mb-12 text-center">
+                <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Best Sellers') }}</p>
+                <h2 class="mt-3 font-display text-4xl tracking-display md:text-5xl">{{ localized_content($lookbook, 'title', locale_is_bn() ? 'নির্বাচিত পিস' : 'Featured pieces') }}</h2>
+            </div>
+            @include('partials.product-grid', ['products' => $products])
+        </section>
+    @endif
+@endsection

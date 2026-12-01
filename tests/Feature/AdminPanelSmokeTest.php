@@ -2,6 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
+use App\Models\Collection;
+use App\Models\ContactMessage;
+use App\Models\Coupon;
+use App\Models\Fabric;
+use App\Models\Order;
+use App\Models\Page;
+use App\Models\Product;
+use App\Models\Redirect;
+use App\Models\SizeChart;
+use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -16,7 +27,7 @@ class AdminPanelSmokeTest extends TestCase
     {
         parent::setUp();
         $this->seed();
-        $this->admin = User::query()->where('email', 'admin@latapa.com')->firstOrFail();
+        $this->admin = User::query()->where('email', 'admin@latafa.com')->firstOrFail();
     }
 
     public function test_all_admin_index_pages_load(): void
@@ -40,6 +51,8 @@ class AdminPanelSmokeTest extends TestCase
             '/admin/activity-logs',
             '/admin/redirects',
             '/admin/manage-settings',
+            '/admin/sitemap-tools',
+            '/admin/delivery-gateways',
         ];
 
         foreach ($paths as $path) {
@@ -84,19 +97,19 @@ class AdminPanelSmokeTest extends TestCase
     public function test_admin_edit_pages_load_for_seeded_records(): void
     {
         $checks = [
-            '/admin/products/'.\App\Models\Product::query()->value('id').'/edit',
-            '/admin/categories/'.\App\Models\Category::query()->value('id').'/edit',
-            '/admin/fabrics/'.\App\Models\Fabric::query()->value('id').'/edit',
-            '/admin/tags/'.\App\Models\Tag::query()->value('id').'/edit',
-            '/admin/size-charts/'.\App\Models\SizeChart::query()->value('id').'/edit',
-            '/admin/collections/'.\App\Models\Collection::query()->value('id').'/edit',
-            '/admin/orders/'.\App\Models\Order::query()->value('id').'/edit',
-            '/admin/coupons/'.\App\Models\Coupon::query()->value('id').'/edit',
-            '/admin/customers/'.\App\Models\User::query()->whereNull('role')->value('id').'/edit',
-            '/admin/contact-messages/'.\App\Models\ContactMessage::query()->value('id').'/edit',
-            '/admin/pages/'.\App\Models\Page::query()->value('id').'/edit',
+            '/admin/products/'.Product::query()->value('id').'/edit',
+            '/admin/categories/'.Category::query()->value('id').'/edit',
+            '/admin/fabrics/'.Fabric::query()->value('id').'/edit',
+            '/admin/tags/'.Tag::query()->value('id').'/edit',
+            '/admin/size-charts/'.SizeChart::query()->value('id').'/edit',
+            '/admin/collections/'.Collection::query()->value('id').'/edit',
+            '/admin/orders/'.Order::query()->value('id').'/edit',
+            '/admin/coupons/'.Coupon::query()->value('id').'/edit',
+            '/admin/customers/'.User::query()->whereNull('role')->value('id').'/edit',
+            '/admin/contact-messages/'.ContactMessage::query()->value('id').'/edit',
+            '/admin/pages/'.Page::query()->value('id').'/edit',
             '/admin/staff/'.$this->admin->id.'/edit',
-            '/admin/redirects/'.\App\Models\Redirect::query()->value('id').'/edit',
+            '/admin/redirects/'.Redirect::query()->value('id').'/edit',
         ];
 
         foreach ($checks as $path) {

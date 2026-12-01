@@ -15,7 +15,7 @@
     </style>
 </head>
 <body>
-    <h1>LATAPA</h1>
+    <h1>Latafa</h1>
     <p class="muted">Invoice {{ $order->number }} · {{ $order->created_at?->format('d M Y') }}</p>
     <p>
         <strong>{{ $order->customer_name }}</strong><br>
@@ -48,6 +48,8 @@
         Shipping: BDT {{ number_format($order->shipping_bdt) }}<br>
         Discount: BDT {{ number_format($order->discount_bdt) }}<br>
         <strong>Total: BDT {{ number_format($order->total_bdt) }}</strong><br>
+        Advance paid: BDT {{ number_format($order->advance_bdt) }}<br>
+        Due balance: BDT {{ number_format($order->dueBalance()) }}<br>
         Payment: {{ strtoupper($order->payment_method) }} · {{ $order->payment_status }}
     </p>
 </body>

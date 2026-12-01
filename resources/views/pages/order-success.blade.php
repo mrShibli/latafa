@@ -7,8 +7,9 @@
 @push('meta')
     <x-seo.meta
         title="Order Confirmed"
-        description="Thank you for your Latapa order. Track delivery and concierge updates."
+        description="Thank you for your Latafa order. Track delivery and concierge updates."
         :canonical="route('orders.success', $order)"
+        robots="noindex,nofollow"
     />
 @endpush
 
@@ -63,7 +64,7 @@
         </div>
 
         <div class="mt-10 flex flex-col gap-3 sm:flex-row">
-            <a href="{{ route('orders.track') }}?number={{ urlencode($order->number) }}" class="btn-primary sm:flex-1">Track Your Order</a>
+            <a href="{{ route('orders.track', ['number' => $order->number, 'phone' => $order->phone]) }}" class="btn-primary sm:flex-1">{{ __('Track Your Order') }}</a>
             <a href="{{ route('home') }}" class="inline-flex items-center justify-center px-6 py-4 text-xs uppercase tracking-eyebrow text-muted transition-colors hover:text-accent sm:flex-1">
                 Continue Shopping
             </a>
@@ -76,8 +77,8 @@
 <script>
     (function () {
         var p = @json(session('meta_purchase'));
-        if (typeof window.latapaTrack === 'function') {
-            window.latapaTrack('Purchase', {
+        if (typeof window.latafaTrack === 'function') {
+            window.latafaTrack('Purchase', {
                 value: p.value,
                 currency: p.currency,
                 contents: p.contents,
