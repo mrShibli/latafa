@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Events\ProductBackInStock;
 use App\Http\Controllers\SeoController;
 use App\Models\Category;
 use App\Models\Collection;
@@ -13,9 +14,11 @@ use App\Models\Redirect;
 use App\Models\ReturnRequest;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\InventoryService;
 use App\Services\SitemapBuilder;
 use App\Support\StaffAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Socialite\Contracts\Provider;
@@ -149,6 +152,7 @@ class UnifiedStoreTest extends TestCase
     public function test_settings_can_hide_payment_methods(): void
     {
         Setting::setMany('checkout', [
+            'checkout_show_payment' => true,
             'pay_cod' => false,
             'pay_bkash' => true,
             'pay_nagad' => false,
@@ -175,6 +179,36 @@ class UnifiedStoreTest extends TestCase
             ->assertSee('bKash')
             ->assertSee('name="payment_method" value="bkash"', false)
             ->assertDontSee('name="payment_method" value="cod"', false);
+    }
+
+    public function test_checkout_hides_payment_section_by_default(): void
+    {
+        Setting::setMany('checkout', [
+            'checkout_show_payment' => false,
+            'pay_cod' => true,
+            'pay_bkash' => true,
+            'dhaka_fee' => 80,
+            'outside_fee' => 150,
+        ]);
+
+        $product = Product::query()->published()->first();
+        session(['cart' => [
+            $product->id => [
+                'product_id' => $product->id,
+                'name' => $product->name,
+                'slug' => $product->slug,
+                'price' => $product->price_bdt,
+                'quantity' => 1,
+                'image' => $product->primary_image,
+                'stitching' => 'unstitched',
+            ],
+        ]]);
+
+        $this->get(route('checkout.show'))
+            ->assertOk()
+            ->assertDontSee('name="payment_method"', false)
+            ->assertSee('Decrease quantity', false)
+            ->assertSee('Increase quantity', false);
     }
 
     public function test_sitemap_lists_published_only(): void
@@ -323,7 +357,7 @@ class UnifiedStoreTest extends TestCase
         $this->get(route('collections.show', $category))->assertOk();
     }
 
-    public function test_return_approve_restores_stock(): void
+    public function test_receive_return_restores_only_sellable_units(): void
     {
         $product = Product::query()->published()->first();
         $product->update(['stock_qty' => 10, 'track_inventory' => true]);
@@ -357,17 +391,14 @@ class UnifiedStoreTest extends TestCase
             'status' => 'pending',
         ]);
 
-        foreach ($order->items as $item) {
-            Product::query()->find($item->product_id)?->adjustStock(
-                $item->quantity,
-                'return_restore',
-                'Return approved',
-                $order->id
-            );
-        }
-        $order->update(['status' => 'returned', 'payment_status' => 'refunded']);
+        $order->update(['status' => 'shipped', 'handed_to_courier_at' => now()]);
+        $item = $order->items()->firstOrFail();
 
-        $this->assertEquals(10, $product->fresh()->stock_qty);
+        app(InventoryService::class)->receiveReturn($order, [$item->id => ['sellable' => 1, 'damaged' => 1]]);
+
+        $this->assertEquals(9, $product->fresh()->stock_qty);
+        $this->assertNotNull($order->fresh()->stock_released_at);
+        $this->assertDatabaseHas('stock_movements', ['order_id' => $order->id, 'type' => 'return_damaged', 'delta' => 0]);
     }
 
     public function test_redirects_middleware_applies(): void
@@ -428,8 +459,9 @@ class UnifiedStoreTest extends TestCase
             ->assertSee($product->name);
     }
 
-    public function test_stock_alert_and_back_in_stock_marks_notified(): void
+    public function test_stock_alert_is_saved_and_restock_fires_back_in_stock_event(): void
     {
+        Event::fake([ProductBackInStock::class]);
         $product = Product::query()->published()->first();
         $product->update(['stock_qty' => 0, 'in_stock' => false, 'track_inventory' => true]);
 
@@ -445,11 +477,7 @@ class UnifiedStoreTest extends TestCase
 
         $product->adjustStock(5, 'restock', 'Back in stock demo');
 
-        $this->assertDatabaseHas('stock_alerts', [
-            'product_id' => $product->id,
-            'email' => 'restock@example.com',
-            'notified' => 1,
-        ]);
+        Event::assertDispatched(ProductBackInStock::class, fn (ProductBackInStock $event): bool => $event->product->is($product));
     }
 
     public function test_about_and_edit_pages_render(): void

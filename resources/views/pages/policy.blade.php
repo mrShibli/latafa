@@ -41,8 +41,8 @@
                 @if (is_array($sections) && count($sections))
                     @foreach ($sections as $section)
                         <section id="{{ $section['id'] ?? \Illuminate\Support\Str::slug($section['heading'] ?? 'section') }}">
-                            <h2 class="font-display text-2xl tracking-display">{{ $section['heading'] ?? '' }}</h2>
-                            <p class="mt-4 text-muted">{!! nl2br(e($section['body'] ?? '')) !!}</p>
+                            <h2 class="font-display text-2xl tracking-display">{{ localized_content($section, 'heading') }}</h2>
+                            <p class="mt-4 text-muted">{!! nl2br(e(localized_content($section, 'body'))) !!}</p>
                         </section>
                     @endforeach
                 @else

@@ -4,62 +4,85 @@
     /** @var \Illuminate\Support\Collection<int, \App\Models\Category> $categories */
     /** @var array<string, mixed> $siteSettings */
     $general = $siteSettings ?? \App\Models\Setting::group('general');
-    $menus = collect($general['menus'] ?? [])->where('location', 'footer');
+    $footer = \App\Support\SiteNavigation::footer();
+    $columns = collect($footer['columns'])->where('visible', true)->values();
+    $contactLines = \App\Support\SiteNavigation::contactLines();
+    $showCollections = $footer['show_collections'] && $categories->isNotEmpty();
+    $columnCount = 1 + ($showCollections ? 1 : 0) + max($columns->count(), $contactLines === [] ? 0 : 1);
+    $gridClass = match (true) {
+        $columnCount <= 2 => 'md:grid-cols-2',
+        $columnCount === 3 => 'md:grid-cols-3',
+        $columnCount === 4 => 'md:grid-cols-4',
+        $columnCount === 5 => 'md:grid-cols-3 lg:grid-cols-5',
+        default => 'md:grid-cols-3 lg:grid-cols-6',
+    };
 @endphp
 
 <footer class="hairline-t mt-28 bg-canvas">
-    <div class="mx-auto grid max-w-7xl gap-12 px-5 py-20 md:grid-cols-4 md:px-10">
+    <div class="mx-auto grid max-w-7xl gap-12 px-5 py-20 md:px-10 {{ $gridClass }}">
         <div>
             <p class="font-display text-3xl tracking-display">{{ $general['brand_name'] ?? 'Latafa' }}</p>
             <p class="mt-4 max-w-xs text-sm leading-relaxed text-muted">
-                {{ __('Design, fabric, and fair price in balance. Built around your taste, fit, and expectation.') }}
+                {{ localized_content($footer, 'tagline') }}
             </p>
         </div>
 
-        <div>
-            <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Collections') }}</p>
-            <ul class="mt-5 space-y-3">
-                @foreach ($categories as $category)
-                    <li>
-                        <a href="{{ route('collections.show', $category) }}" class="text-sm text-ink transition-colors hover:text-accent">
-                            {{ $category->t('name') }}
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
-        </div>
+        @if ($showCollections)
+            <div>
+                <p class="text-xs uppercase tracking-eyebrow text-muted">{{ localized_content($footer, 'collections_title', __('Collections')) }}</p>
+                <ul class="mt-5 space-y-3">
+                    @foreach ($categories as $category)
+                        <li>
+                            <a href="{{ localized_route('collections.show', $category) }}" class="text-sm text-ink transition-colors hover:text-accent">
+                                {{ $category->t('name') }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
-        <div>
-            <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Client Care') }}</p>
-            <ul class="mt-5 space-y-3 text-sm text-ink">
-                @forelse ($menus as $item)
-                    <li><a href="{{ $item['url'] }}" class="hover:text-accent">{{ $item['label'] }}</a></li>
-                @empty
-                    <li><a href="{{ route('size-guide') }}" class="hover:text-accent">{{ __('Size Guide') }}</a></li>
-                    <li><a href="{{ route('orders.track') }}" class="hover:text-accent">{{ __('Track Order') }}</a></li>
-                    <li><a href="{{ route('faq') }}" class="hover:text-accent">{{ __('FAQ') }}</a></li>
-                    <li><a href="{{ route('contact') }}" class="hover:text-accent">{{ __('Contact') }}</a></li>
-                    <li><a href="{{ route('about') }}" class="hover:text-accent">{{ __('About') }}</a></li>
-                @endforelse
-                <li><a href="{{ route('wholesale') }}" class="hover:text-accent">{{ __('Wholesale') }}</a></li>
-            </ul>
-        </div>
+        @foreach ($columns as $column)
+            <div>
+                <p class="text-xs uppercase tracking-eyebrow text-muted">{{ localized_content($column, 'title') }}</p>
+                <ul class="mt-5 space-y-3 text-sm text-ink">
+                    @foreach ($column['links'] as $link)
+                        <li><a href="{{ $link['url'] }}" class="hover:text-accent">{{ localized_content($link, 'label') }}</a></li>
+                    @endforeach
 
-        <div>
-            <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Policies') }}</p>
-            <ul class="mt-5 space-y-3 text-sm text-ink">
-                <li><a href="{{ route('policies.show', 'delivery-returns') }}" class="hover:text-accent">{{ __('Delivery & Returns') }}</a></li>
-                <li><a href="{{ route('policies.show', 'privacy') }}" class="hover:text-accent">{{ __('Privacy') }}</a></li>
-                <li><a href="{{ route('policies.show', 'terms') }}" class="hover:text-accent">{{ __('Terms') }}</a></li>
-                <li class="pt-2 text-muted">{{ $general['email'] ?? 'hello@latafa.com' }}</li>
-                <li class="text-muted">
-                    <a href="mailto:wholesale@latafa.com" class="hover:text-accent">wholesale@latafa.com</a>
-                </li>
-            </ul>
-        </div>
+                    @if ($loop->last)
+                        @foreach ($contactLines as $line)
+                            <li @class(['text-muted', 'pt-2' => $loop->first])>
+                                @if ($line['url'])
+                                    <a href="{{ $line['url'] }}" class="hover:text-accent" @if (str_starts_with($line['url'], 'http')) target="_blank" rel="noopener" @endif>{{ $line['value'] }}</a>
+                                @else
+                                    {{ $line['value'] }}
+                                @endif
+                            </li>
+                        @endforeach
+                    @endif
+                </ul>
+            </div>
+        @endforeach
+
+        @if ($columns->isEmpty() && $contactLines !== [])
+            <div>
+                <ul class="space-y-3 text-sm text-muted">
+                    @foreach ($contactLines as $line)
+                        <li>
+                            @if ($line['url'])
+                                <a href="{{ $line['url'] }}" class="hover:text-accent">{{ $line['value'] }}</a>
+                            @else
+                                {{ $line['value'] }}
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
     </div>
 
     <div class="hairline-t px-5 py-6 text-center text-xs tracking-eyebrow uppercase text-muted md:px-10">
-        {{ $general['copyright'] ?? ('© '.date('Y').' Latafa. All rights reserved.') }}
+        {{ localized_content($footer, 'copyright') }}
     </div>
 </footer>

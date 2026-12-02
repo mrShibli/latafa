@@ -4,70 +4,41 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Services\MetaPixel;
+use App\Services\ProductSearch;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class SearchController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, ProductSearch $search): View
     {
-        $q = trim((string) $request->query('q', ''));
-        $products = collect();
+        $q = mb_substr(trim((string) $request->query('q', '')), 0, 100);
+        $filters = [
+            'price' => $request->string('price')->toString(),
+            'fabric' => $request->string('fabric')->toString(),
+            'stitching' => $request->string('stitching')->toString(),
+        ];
+        $isSearching = $q !== '' || ProductSearch::hasFilters($filters);
+        $products = $isSearching ? $search->paginate($q, $filters) : null;
 
-        if ($q !== '') {
-            $query = Product::query()->published()->with('category');
-
-            $query->where(function ($builder) use ($q) {
-                $builder->where('name', 'like', "%{$q}%")
-                    ->orWhere('fabric', 'like', "%{$q}%")
-                    ->orWhere('subtitle', 'like', "%{$q}%")
-                    ->orWhere('description', 'like', "%{$q}%");
-            });
-
-            if ($request->filled('price')) {
-                match ($request->string('price')->toString()) {
-                    '1500-3000' => $query->whereBetween('price_bdt', [1500, 3000]),
-                    '3000-6000' => $query->whereBetween('price_bdt', [3000, 6000]),
-                    '6000+' => $query->where('price_bdt', '>=', 6000),
-                    default => null,
-                };
-            }
-
-            if ($request->filled('fabric')) {
-                $query->where('fabric', $request->string('fabric')->toString());
-            }
-
-            if ($request->filled('stitching')) {
-                if ($request->string('stitching')->toString() === 'stitched') {
-                    $query->where('is_stitched_available', true);
-                }
-                if ($request->string('stitching')->toString() === 'unstitched') {
-                    $query->where('is_stitched_available', false);
-                }
-            }
-
-            $products = $query->latest()->get();
-
+        if ($q !== '' && $products) {
             $eventId = MetaPixel::eventId();
             MetaPixel::sendCapi('Search', [
                 'search_string' => $q,
-                'content_ids' => $products->pluck('sku')->take(10)->values()->all(),
+                'content_ids' => $products->getCollection()->pluck('sku')->take(10)->values()->all(),
             ], [], $eventId);
         }
 
         $bestSellers = Product::query()->published()->with('category')->latest()->take(4)->get();
-        $fabrics = Product::query()->published()->distinct()->orderBy('fabric')->pluck('fabric');
+        $fabrics = Product::query()->published()->whereNotNull('fabric')->distinct()->orderBy('fabric')->pluck('fabric');
 
         return view('pages.search', [
             'q' => $q,
+            'isSearching' => $isSearching,
             'products' => $products,
             'bestSellers' => $bestSellers,
             'fabrics' => $fabrics,
-            'filters' => [
-                'price' => $request->string('price')->toString(),
-                'fabric' => $request->string('fabric')->toString(),
-                'stitching' => $request->string('stitching')->toString(),
-            ],
+            'filters' => $filters,
             'searchEventId' => $eventId ?? null,
         ]);
     }

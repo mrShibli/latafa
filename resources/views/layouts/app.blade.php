@@ -14,6 +14,9 @@
         rel="stylesheet"
     >
 
+    <script>
+        window.__LATAFA_CART__ = @json($cartItems ?? []);
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     @include('partials.seo-head')
@@ -21,9 +24,6 @@
     @stack('jsonld')
 </head>
 <body class="min-h-screen bg-canvas text-ink">
-    <script>
-        window.__LATAFA_CART__ = @json($cartItems ?? []);
-    </script>
 
     @unless (! empty($hideChrome))
         <x-announcement-bar />

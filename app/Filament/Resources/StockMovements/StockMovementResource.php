@@ -5,27 +5,27 @@ namespace App\Filament\Resources\StockMovements;
 use App\Filament\Resources\StockMovements\Pages\ListStockMovements;
 use App\Filament\Resources\StockMovements\Tables\StockMovementsTable;
 use App\Models\StockMovement;
+use App\Support\StaffAccess;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use App\Support\StaffAccess;
 
 class StockMovementResource extends Resource
 {
     public static function canAccess(): bool
     {
-        return StaffAccess::canManageCatalog();
+        return StaffAccess::canViewInventory();
     }
 
     protected static ?string $model = StockMovement::class;
 
     protected static ?string $navigationLabel = 'Stock movements';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Catalog';
+    protected static string|\UnitEnum|null $navigationGroup = 'Inventory';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 2;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowsRightLeft;
 

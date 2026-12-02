@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class SizeChart extends Model
 {
+    use LogsActivity;
+
     protected $fillable = ['name', 'unit', 'rows', 'is_active'];
 
     protected function casts(): array
@@ -27,5 +30,10 @@ class SizeChart extends Model
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);
+    }
+
+    public function activityModule(): string
+    {
+        return 'catalog';
     }
 }

@@ -2,17 +2,22 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Widgets\CourierStatusCards;
+use App\Models\Setting;
 use App\Services\Courier\CourierCredentials;
 use App\Services\Courier\CourierManager;
+use App\Services\DeliveryReport;
 use App\Support\StaffAccess;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
@@ -20,6 +25,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -29,13 +35,13 @@ class ManageDeliveryGateways extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTruck;
 
-    protected static ?string $navigationLabel = 'Delivery Gateways';
+    protected static ?string $navigationLabel = 'Couriers & charges';
 
-    protected static ?string $title = 'Delivery Gateways';
+    protected static ?string $title = 'Delivery';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'System';
+    protected static string|\UnitEnum|null $navigationGroup = 'Delivery';
 
-    protected static ?int $navigationSort = 85;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $slug = 'delivery-gateways';
 
@@ -45,10 +51,6 @@ class ManageDeliveryGateways extends Page
     public ?string $pathaoStatus = null;
 
     public ?string $steadfastStatus = null;
-
-    public ?string $pathaoBalanceText = null;
-
-    public ?string $steadfastBalanceText = null;
 
     /** @var list<array{id: string, label: string}> */
     public array $pathaoStores = [];
@@ -60,8 +62,64 @@ class ManageDeliveryGateways extends Page
 
     public function mount(): void
     {
-        $this->form->fill(CourierCredentials::formState());
-        $this->refreshLiveStats();
+        $this->form->fill([...CourierCredentials::formState(), ...self::chargeState()]);
+    }
+
+    /**
+     * @return array<string, int|string>
+     */
+    protected static function chargeState(): array
+    {
+        $checkout = Setting::group('checkout');
+
+        return [
+            'dhaka_fee' => (int) ($checkout['dhaka_fee'] ?? 80),
+            'outside_fee' => (int) ($checkout['outside_fee'] ?? 150),
+            'free_delivery_over' => (int) ($checkout['free_delivery_over'] ?? 0),
+            'sla_dhaka' => (string) ($checkout['sla_dhaka'] ?? '2–3 days within Dhaka Metro'),
+            'sla_outside' => (string) ($checkout['sla_outside'] ?? '3–5 days nationwide'),
+            'low_wallet_bdt' => DeliveryReport::lowWalletThreshold(),
+        ];
+    }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [CourierStatusCards::class];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('deliveryReport')
+                ->label('Delivery & COD report')
+                ->icon('heroicon-o-banknotes')
+                ->color('gray')
+                ->url(DeliveryCostReport::getUrl()),
+            ActionGroup::make([
+                Action::make('testPathao')
+                    ->label('Test Pathao')
+                    ->icon('heroicon-o-signal')
+                    ->action('testPathao'),
+                Action::make('testSteadfast')
+                    ->label('Test Steadfast')
+                    ->icon('heroicon-o-signal')
+                    ->action('testSteadfast'),
+                Action::make('refreshBalances')
+                    ->label('Refresh wallet balances')
+                    ->icon('heroicon-o-arrow-path')
+                    ->action('refreshBalances'),
+                Action::make('syncParcels')
+                    ->label('Update parcel statuses now')
+                    ->icon('heroicon-o-truck')
+                    ->requiresConfirmation()
+                    ->modalDescription('Asks each courier for the latest status of every parcel still on the way. This also runs by itself every 30 minutes.')
+                    ->action('syncParcels'),
+            ])
+                ->label('Check couriers')
+                ->icon('heroicon-m-chevron-down')
+                ->button()
+                ->color('gray'),
+        ];
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -72,7 +130,33 @@ class ManageDeliveryGateways extends Page
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Defaults')
+            Section::make('Customer delivery charges')
+                ->description('What customers pay at checkout. Changes apply to new orders only.')
+                ->schema([
+                    TextInput::make('dhaka_fee')
+                        ->label('Inside Dhaka Metro')
+                        ->numeric()
+                        ->minValue(0)
+                        ->prefix('BDT')
+                        ->required(),
+                    TextInput::make('outside_fee')
+                        ->label('Outside Dhaka')
+                        ->numeric()
+                        ->minValue(0)
+                        ->prefix('BDT')
+                        ->required(),
+                    TextInput::make('free_delivery_over')
+                        ->label('Free delivery from')
+                        ->numeric()
+                        ->minValue(0)
+                        ->prefix('BDT')
+                        ->helperText('Order subtotal that makes delivery free. 0 turns this off.'),
+                    TextInput::make('sla_dhaka')->label('Delivery time inside Dhaka'),
+                    TextInput::make('sla_outside')->label('Delivery time outside Dhaka'),
+                ])
+                ->columns(3),
+
+            Section::make('Courier defaults')
                 ->schema([
                     Select::make('default_provider')
                         ->label('Default courier')
@@ -80,18 +164,26 @@ class ManageDeliveryGateways extends Page
                             'pathao' => 'Pathao',
                             'steadfast' => 'Steadfast',
                         ])
+                        ->helperText('Pre-selected when assigning a courier. Both couriers can be used at the same time.')
                         ->required(),
+                    TextInput::make('low_wallet_bdt')
+                        ->label('Warn when wallet is below')
+                        ->numeric()
+                        ->minValue(0)
+                        ->prefix('BDT'),
                     Placeholder::make('webhook_hint')
                         ->label('Webhook endpoints')
                         ->content(new HtmlString(
                             '<code>'.e(url('/webhooks/pathao')).'</code><br><code>'.e(url('/webhooks/steadfast')).'</code>'
-                        )),
+                        ))
+                        ->helperText('Webhooks are rejected until a webhook secret is saved for that courier.')
+                        ->columnSpanFull(),
                 ])
                 ->columns(2),
 
             Tabs::make('Gateways')->tabs([
                 Tab::make('Pathao')->schema([
-                    Toggle::make('pathao_enabled')->label('Enable Pathao'),
+                    Toggle::make('pathao_enabled')->label('Use Pathao'),
                     Select::make('pathao_environment')
                         ->label('Environment')
                         ->options([
@@ -142,15 +234,11 @@ class ManageDeliveryGateways extends Page
                             : 'Optional shared secret for /webhooks/pathao'),
                     Placeholder::make('pathao_live_status')
                         ->label('Status')
-                        ->content(fn (): string => $this->pathaoStatus ?? 'Save credentials, then Test connection.'),
-                    Placeholder::make('pathao_live_balance')
-                        ->label('Balance / COD summary')
-                        ->content(fn (): string => $this->pathaoBalanceText ?? '—')
-                        ->columnSpanFull(),
+                        ->content(fn (): string => $this->pathaoStatus ?? 'Save credentials, then press Test Pathao.'),
                 ])->columns(2),
 
                 Tab::make('Steadfast')->schema([
-                    Toggle::make('steadfast_enabled')->label('Enable Steadfast'),
+                    Toggle::make('steadfast_enabled')->label('Use Steadfast'),
                     TextInput::make('steadfast_api_key')
                         ->label('API Key')
                         ->password()
@@ -180,11 +268,7 @@ class ManageDeliveryGateways extends Page
                             : 'Optional shared secret for /webhooks/steadfast'),
                     Placeholder::make('steadfast_live_status')
                         ->label('Status')
-                        ->content(fn (): string => $this->steadfastStatus ?? 'Save credentials, then Test connection.'),
-                    Placeholder::make('steadfast_live_balance')
-                        ->label('Balance / COD summary')
-                        ->content(fn (): string => $this->steadfastBalanceText ?? '—')
-                        ->columnSpanFull(),
+                        ->content(fn (): string => $this->steadfastStatus ?? 'Save credentials, then press Test Steadfast.'),
                 ])->columns(2),
             ])->columnSpanFull(),
         ]);
@@ -197,39 +281,26 @@ class ManageDeliveryGateways extends Page
                 ->id('form')
                 ->livewireSubmitHandler('save')
                 ->footer([
-                    Action::make('save')
-                        ->label('Save gateways')
-                        ->submit('save'),
-                    Action::make('testPathao')
-                        ->label('Test Pathao')
-                        ->color('gray')
-                        ->action('testPathao'),
-                    Action::make('testSteadfast')
-                        ->label('Test Steadfast')
-                        ->color('gray')
-                        ->action('testSteadfast'),
-                    Action::make('refreshBalances')
-                        ->label('Refresh balances')
-                        ->color('gray')
-                        ->action('refreshLiveStats'),
+                    Actions::make([
+                        Action::make('save')
+                            ->label('Save delivery settings')
+                            ->submit('save'),
+                    ])->sticky()->key('form-actions'),
                 ]),
         ]);
     }
 
     public function save(): void
     {
-        $data = $this->form->getState();
-        CourierCredentials::save($data);
-        $this->form->fill(CourierCredentials::formState());
+        $this->persist();
 
-        Notification::make()->title('Delivery gateways saved')->success()->send();
-        $this->refreshLiveStats();
+        Notification::make()->title('Delivery settings saved')->success()->send();
+        $this->dispatch('courier-cards-refresh');
     }
 
     public function testPathao(): void
     {
-        // Persist current form first so test uses latest values (except blank secrets)
-        $this->saveQuietly();
+        $this->persist();
         $result = app(CourierManager::class)->gateway('pathao')->testConnection();
         $this->pathaoStatus = ($result->ok ? 'OK: ' : 'Error: ').$result->message;
 
@@ -246,116 +317,60 @@ class ManageDeliveryGateways extends Page
             }
         }
 
-        Notification::make()
-            ->title($result->ok ? 'Pathao connected' : 'Pathao connection failed')
-            ->body($result->message)
-            ->{$result->ok ? 'success' : 'danger'}()
-            ->send();
-
-        $this->refreshPathaoBalance();
+        $this->notifyConnection('Pathao', $result->ok, $result->message);
     }
 
     public function testSteadfast(): void
     {
-        $this->saveQuietly();
+        $this->persist();
         $result = app(CourierManager::class)->gateway('steadfast')->testConnection();
         $this->steadfastStatus = ($result->ok ? 'OK: ' : 'Error: ').$result->message;
 
-        Notification::make()
-            ->title($result->ok ? 'Steadfast connected' : 'Steadfast connection failed')
-            ->body($result->message)
-            ->{$result->ok ? 'success' : 'danger'}()
-            ->send();
-
-        $this->refreshSteadfastBalance();
+        $this->notifyConnection('Steadfast', $result->ok, $result->message);
     }
 
-    public function refreshLiveStats(): void
+    public function refreshBalances(): void
     {
-        $this->refreshPathaoBalance();
-        $this->refreshSteadfastBalance();
+        $this->dispatch('courier-cards-refresh');
+        Notification::make()->title('Wallet balances refreshed')->success()->send();
     }
 
-    protected function saveQuietly(): void
+    public function syncParcels(): void
+    {
+        $stats = app(DeliveryReport::class)->syncOpenParcels();
+        $this->dispatch('courier-cards-refresh');
+
+        Notification::make()
+            ->title('Parcel statuses updated')
+            ->body(sprintf('Checked %d parcels: %d changed status, %d could not be checked.', $stats['checked'], $stats['updated'], $stats['failed']))
+            ->{$stats['failed'] > 0 ? 'warning' : 'success'}()
+            ->send();
+    }
+
+    protected function persist(): void
     {
         $data = $this->form->getState();
         CourierCredentials::save($data);
-        $this->form->fill(CourierCredentials::formState());
+        Setting::setMany('checkout', [
+            'dhaka_fee' => (int) $data['dhaka_fee'],
+            'outside_fee' => (int) $data['outside_fee'],
+            'free_delivery_over' => (int) ($data['free_delivery_over'] ?? 0),
+            'sla_dhaka' => (string) ($data['sla_dhaka'] ?? ''),
+            'sla_outside' => (string) ($data['sla_outside'] ?? ''),
+        ]);
+        Setting::setValue('delivery', 'low_wallet_bdt', (int) ($data['low_wallet_bdt'] ?? DeliveryReport::DEFAULT_LOW_WALLET_BDT));
+        Cache::forget('courier.wallet.pathao');
+        Cache::forget('courier.wallet.steadfast');
+
+        $this->form->fill([...CourierCredentials::formState(), ...self::chargeState()]);
     }
 
-    protected function refreshPathaoBalance(): void
+    protected function notifyConnection(string $courier, bool $ok, string $message): void
     {
-        $gateway = app(CourierManager::class)->gateway('pathao');
-        if (! $gateway->isConfigured()) {
-            $this->pathaoBalanceText = 'Not configured.';
-            $this->pathaoStatus ??= 'Disabled or incomplete credentials.';
-
-            return;
-        }
-
-        $balance = $gateway->getBalance();
-        $meta = $gateway->listMeta();
-        $local = $meta['local_cod'] ?? [];
-
-        $parts = [];
-        if ($balance->supported && $balance->ok && $balance->balance !== null) {
-            $parts[] = 'Wallet: BDT '.number_format($balance->balance, 2);
-        } else {
-            $parts[] = $balance->message;
-        }
-        if (is_array($local)) {
-            $parts[] = sprintf(
-                'Local Pathao COD — assigned: %d, in transit: %d, delivered: %d, open COD: BDT %s',
-                (int) ($local['assigned'] ?? 0),
-                (int) ($local['in_transit'] ?? 0),
-                (int) ($local['delivered'] ?? 0),
-                number_format((int) ($local['open_cod_bdt'] ?? 0))
-            );
-        }
-
-        $this->pathaoBalanceText = implode(' | ', $parts);
-        if ($gateway->isEnabled()) {
-            $this->pathaoStatus ??= $gateway->isConfigured() ? 'Configured' : 'Incomplete';
-        } else {
-            $this->pathaoStatus ??= 'Disabled';
-        }
-    }
-
-    protected function refreshSteadfastBalance(): void
-    {
-        $gateway = app(CourierManager::class)->gateway('steadfast');
-        if (! $gateway->isConfigured()) {
-            $this->steadfastBalanceText = 'Not configured.';
-            $this->steadfastStatus ??= 'Disabled or incomplete credentials.';
-
-            return;
-        }
-
-        $balance = $gateway->getBalance();
-        $meta = $gateway->listMeta();
-        $local = $meta['local_cod'] ?? [];
-
-        $parts = [];
-        if ($balance->ok && $balance->balance !== null) {
-            $parts[] = 'Wallet: BDT '.number_format($balance->balance, 2);
-        } else {
-            $parts[] = $balance->message;
-        }
-        if (is_array($local)) {
-            $parts[] = sprintf(
-                'Local Steadfast COD — assigned: %d, in transit: %d, delivered: %d, open COD: BDT %s',
-                (int) ($local['assigned'] ?? 0),
-                (int) ($local['in_transit'] ?? 0),
-                (int) ($local['delivered'] ?? 0),
-                number_format((int) ($local['open_cod_bdt'] ?? 0))
-            );
-        }
-
-        $this->steadfastBalanceText = implode(' | ', $parts);
-        if ($gateway->isEnabled()) {
-            $this->steadfastStatus ??= $gateway->isConfigured() ? 'Configured' : 'Incomplete';
-        } else {
-            $this->steadfastStatus ??= 'Disabled';
-        }
+        Notification::make()
+            ->title($ok ? "{$courier} connected" : "{$courier} connection failed")
+            ->body($message)
+            ->{$ok ? 'success' : 'danger'}()
+            ->send();
     }
 }

@@ -209,6 +209,7 @@ class CourierGatewayTest extends TestCase
 
     public function test_pathao_webhook_updates_order(): void
     {
+        $this->enablePathao(['pathao_webhook_secret' => 'pathao-hook']);
         $order = $this->makeAssignableOrder('LTF-WH');
         $order->update([
             'status' => 'shipped',
@@ -220,10 +221,35 @@ class CourierGatewayTest extends TestCase
         $this->postJson('/webhooks/pathao', [
             'consignment_id' => 'PTH-WH-1',
             'order_status' => 'Delivered',
-        ])->assertOk();
+        ], ['X-PATHAO-Signature' => 'pathao-hook'])->assertOk();
 
         $this->assertSame('delivered', $order->fresh()->status);
         $this->assertNotNull($order->fresh()->delivered_at);
+    }
+
+    public function test_webhooks_reject_every_request_when_no_secret_is_configured(): void
+    {
+        $order = $this->makeAssignableOrder('LTF-NOSECRET');
+        $order->update(['status' => 'shipped', 'courier_provider' => 'pathao', 'consignment_id' => 'PTH-OPEN']);
+
+        $this->postJson('/webhooks/pathao', ['consignment_id' => 'PTH-OPEN', 'order_status' => 'Delivered'])
+            ->assertUnauthorized();
+        $this->postJson('/webhooks/steadfast', ['consignment_id' => 'PTH-OPEN', 'delivery_status' => 'delivered'])
+            ->assertUnauthorized();
+
+        $this->assertSame('shipped', $order->fresh()->status);
+    }
+
+    public function test_webhook_secret_in_query_string_is_not_accepted(): void
+    {
+        $this->enablePathao(['pathao_webhook_secret' => 'pathao-hook']);
+        $order = $this->makeAssignableOrder('LTF-QS');
+        $order->update(['status' => 'shipped', 'courier_provider' => 'pathao', 'consignment_id' => 'PTH-QS']);
+
+        $this->postJson('/webhooks/pathao?secret=pathao-hook', ['consignment_id' => 'PTH-QS', 'order_status' => 'Delivered'])
+            ->assertUnauthorized();
+
+        $this->assertSame('shipped', $order->fresh()->status);
     }
 
     public function test_steadfast_webhook_requires_secret_when_configured(): void
@@ -264,9 +290,12 @@ class CourierGatewayTest extends TestCase
         $this->assertSame('delivered', $order->fresh()->status);
     }
 
-    protected function enablePathao(): void
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    protected function enablePathao(array $overrides = []): void
     {
-        CourierCredentials::save([
+        CourierCredentials::save($overrides + [
             'default_provider' => 'pathao',
             'pathao_enabled' => true,
             'pathao_environment' => 'sandbox',

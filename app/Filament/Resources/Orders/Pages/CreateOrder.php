@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Orders\Pages;
 
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
+use App\Services\InventoryService;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateOrder extends CreateRecord
@@ -34,5 +35,13 @@ class CreateOrder extends CreateRecord
         $data['payment_status'] = $order->payment_status;
 
         return $data;
+    }
+
+    /**
+     * Starts the stock hold so line items added afterwards deduct stock as they are added.
+     */
+    protected function afterCreate(): void
+    {
+        app(InventoryService::class)->deductForOrder($this->getRecord());
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -16,9 +17,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $size
  * @property int $unit_price_bdt
  * @property int $quantity
+ * @property int $restocked_qty
+ * @property int $damaged_qty
  */
 class OrderItem extends Model
 {
+    use LogsActivity;
+
     protected $fillable = [
         'order_id',
         'product_id',
@@ -44,5 +49,20 @@ class OrderItem extends Model
     public function lineTotal(): int
     {
         return $this->unit_price_bdt * $this->quantity;
+    }
+
+    public function activityModule(): string
+    {
+        return 'orders';
+    }
+
+    public function activityContext(): array
+    {
+        return ['order_id' => $this->order_id];
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->product_name.' × '.$this->quantity;
     }
 }

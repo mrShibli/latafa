@@ -12,6 +12,7 @@
     --color-ink: #1c1b1a;
     --color-muted: #6e6a66;
     --color-accent: #8c6d46;
+    --color-danger: #c0392b;
     --font-display: 'Cormorant Garamond', ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
     --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 }
@@ -126,4 +127,43 @@ html.lenis body {
 ::-webkit-scrollbar-thumb {
     background: rgba(28, 27, 26, 0.18);
     border-radius: 999px;
+}
+
+/* Top loading progress bar */
+#latafa-loading-bar {
+    pointer-events: none;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 200;
+    height: 2px;
+    opacity: 0;
+}
+
+#latafa-loading-bar.is-active {
+    opacity: 1;
+}
+
+#latafa-loading-bar .latafa-loading-bar__progress {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #c0392b, #8c6d46);
+    transition: width 0.25s ease, opacity 0.2s ease;
+}
+
+/* Cart drawer (vanilla open/close — not Alpine x-show) */
+.latafa-cart-drawer[hidden] {
+    display: none !important;
+}
+
+.latafa-cart-drawer.is-open {
+    display: block;
+}
+
+.latafa-cart-drawer__panel {
+    transform: translateX(100%);
+    transition: transform 0.35s ease;
+}
+
+.latafa-cart-drawer.is-open .latafa-cart-drawer__panel {
+    transform: translateX(0);
 }

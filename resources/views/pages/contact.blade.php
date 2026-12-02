@@ -22,10 +22,10 @@
 @section('content')
     <section class="mx-auto grid max-w-7xl gap-16 px-5 py-20 lg:grid-cols-[45%_55%] lg:gap-20 lg:px-10 lg:py-28">
         <div>
-            <p class="text-xs uppercase tracking-eyebrow text-muted">{{ $intro['eyebrow'] ?? 'Concierge' }}</p>
-            <h1 class="mt-4 font-display text-5xl tracking-display">{{ $intro['title'] ?? 'We’re here before you buy—and after.' }}</h1>
+            <p class="text-xs uppercase tracking-eyebrow text-muted">{{ localized_content($intro, 'eyebrow', 'Concierge') }}</p>
+            <h1 class="mt-4 font-display text-5xl tracking-display">{{ localized_content($intro, 'title', 'We’re here before you buy—and after.') }}</h1>
             <p class="mt-5 max-w-md text-sm leading-relaxed text-muted">
-                {{ $intro['body'] ?? 'Ask for real fabric videos, stitching advice, or order help. Most replies within a few hours during studio time.' }}
+                {{ localized_content($intro, 'body', 'Ask for real fabric videos, stitching advice, or order help. Most replies within a few hours during studio time.') }}
             </p>
 
             <div class="mt-12 space-y-8">
@@ -58,8 +58,9 @@
                 <p class="mt-6 text-sm text-accent">{{ session('status') }}</p>
             @endif
 
-            <form method="POST" action="{{ route('contact.submit') }}" class="mt-8 space-y-6">
+            <form method="POST" action="{{ route('contact.submit') }}" class="relative mt-8 space-y-6">
                 @csrf
+                <x-honeypot id="contact" />
                 <div>
                     <label class="label-quiet" for="name">Name</label>
                     <input id="name" name="name" type="text" value="{{ old('name') }}" required class="field-box bg-canvas">
@@ -67,7 +68,7 @@
                 </div>
                 <div>
                     <label class="label-quiet" for="contact">Phone / Email</label>
-                    <input id="contact" name="contact" type="text" value="{{ old('contact') }}" required class="field-box bg-canvas">
+                    <input id="contact" name="contact" type="text" value="{{ old('contact') }}" placeholder="01XXXXXXXXX / you@example.com" autocomplete="email" required class="field-box bg-canvas">
                     @error('contact') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
                 </div>
                 <div>
@@ -84,4 +85,6 @@
             </form>
         </div>
     </section>
+
+    <x-page-blocks :page="$page" />
 @endsection

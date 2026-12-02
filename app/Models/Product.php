@@ -2,7 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\StockMovementType;
+use App\Exceptions\InsufficientStockException;
+use App\Models\Concerns\LogsActivity;
 use App\Services\CatalogPdfService;
+use App\Services\InventoryService;
 use App\Support\Concerns\HasLocalizedAttributes;
 use App\Support\Pricing;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @property int $id
@@ -48,7 +52,14 @@ use Illuminate\Support\Facades\Auth;
 class Product extends Model
 {
     use HasLocalizedAttributes;
+    use LogsActivity;
     use SoftDeletes;
+
+    /** @var list<string> */
+    public const MEDIA_FIELDS = ['cover_image', 'primary_image', 'hover_image', 'og_image', 'catalog_pdf'];
+
+    /** @var list<string> */
+    public const MEDIA_LIST_FIELDS = ['gallery', 'catalog_images'];
 
     protected $fillable = [
         'category_id',
@@ -99,6 +110,73 @@ class Product extends Model
         'og_image',
         'published_at',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Product $product): void {
+            if ($product->track_inventory) {
+                $product->in_stock = (int) $product->stock_qty > 0;
+            }
+        });
+
+        static::updated(function (Product $product): void {
+            $before = $product->uploadedMediaPaths(fn (string $field): mixed => $product->getOriginal($field));
+            $after = $product->uploadedMediaPaths(fn (string $field): mixed => $product->getAttribute($field));
+
+            $product->deleteUnusedMedia(array_diff($before, $after));
+        });
+
+        static::forceDeleted(function (Product $product): void {
+            $product->deleteUnusedMedia($product->uploadedMediaPaths(fn (string $field): mixed => $product->getAttribute($field)));
+        });
+    }
+
+    /**
+     * Uploaded files (not bundled /images/... paths or external URLs) the product points at.
+     *
+     * @param  callable(string): mixed  $value
+     * @return list<string>
+     */
+    public function uploadedMediaPaths(callable $value): array
+    {
+        $paths = [];
+
+        foreach ([...self::MEDIA_FIELDS, ...self::MEDIA_LIST_FIELDS] as $field) {
+            foreach ((array) ($value($field) ?? []) as $path) {
+                if (is_string($path) && $path !== '' && ! str_starts_with($path, '/') && ! str_contains($path, '://')) {
+                    $paths[] = $path;
+                }
+            }
+        }
+
+        return array_values(array_unique($paths));
+    }
+
+    /**
+     * Duplicated products share files, so a file is only removed once no other product uses it.
+     *
+     * @param  array<int, string>  $paths
+     */
+    public function deleteUnusedMedia(array $paths): void
+    {
+        foreach ($paths as $path) {
+            $isUsedElsewhere = static::withTrashed()
+                ->whereKeyNot($this->getKey())
+                ->where(function ($query) use ($path): void {
+                    foreach (self::MEDIA_FIELDS as $field) {
+                        $query->orWhere($field, $path);
+                    }
+                    foreach (self::MEDIA_LIST_FIELDS as $field) {
+                        $query->orWhereJsonContains($field, $path);
+                    }
+                })
+                ->exists();
+
+            if (! $isUsedElsewhere) {
+                Storage::disk('media')->delete($path);
+            }
+        }
+    }
 
     protected function casts(): array
     {
@@ -179,6 +257,14 @@ class Product extends Model
         return $this->hasMany(StockMovement::class)->latest();
     }
 
+    /**
+     * @return HasMany<OrderItem, $this>
+     */
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
     public function wishlists(): HasMany
     {
         return $this->hasMany(Wishlist::class);
@@ -239,6 +325,34 @@ class Product extends Model
         return $this->track_inventory && $this->stock_qty <= $this->low_stock_threshold;
     }
 
+    /**
+     * One of: in_stock, low_stock, out_of_stock, untracked.
+     */
+    public function stockStatus(): string
+    {
+        return match (true) {
+            ! $this->track_inventory => 'untracked',
+            $this->stock_qty <= 0 => 'out_of_stock',
+            $this->stock_qty <= $this->low_stock_threshold => 'low_stock',
+            default => 'in_stock',
+        };
+    }
+
+    /**
+     * @param  Builder<Product>  $query
+     * @return Builder<Product>
+     */
+    public function scopeStockStatus(Builder $query, string $status): Builder
+    {
+        return match ($status) {
+            'untracked' => $query->where('track_inventory', false),
+            'out_of_stock' => $query->where('track_inventory', true)->where('stock_qty', '<=', 0),
+            'low_stock' => $query->where('track_inventory', true)->where('stock_qty', '>', 0)->whereColumn('stock_qty', '<=', 'low_stock_threshold'),
+            'in_stock' => $query->where('track_inventory', true)->whereColumn('stock_qty', '>', 'low_stock_threshold')->where('stock_qty', '>', 0),
+            default => $query,
+        };
+    }
+
     public function hasStock(int $qty = 1): bool
     {
         if (! $this->track_inventory) {
@@ -248,36 +362,17 @@ class Product extends Model
         return $this->stock_qty >= $qty;
     }
 
-    public function adjustStock(int $delta, string $type, ?string $reason = null, ?int $orderId = null): void
+    /**
+     * @throws InsufficientStockException
+     */
+    public function adjustStock(int $delta, string $type, ?string $reason = null): void
     {
-        if (! $this->track_inventory) {
-            return;
-        }
-
-        $wasOut = $this->stock_qty <= 0;
-
-        $this->stock_qty = max(0, $this->stock_qty + $delta);
-        $this->in_stock = $this->stock_qty > 0;
-        $this->save();
-
-        StockMovement::query()->create([
-            'product_id' => $this->id,
-            'delta' => $delta,
-            'type' => $type,
-            'reason' => $reason,
-            'order_id' => $orderId,
-            'user_id' => Auth::id(),
-        ]);
-
-        if ($wasOut && $this->stock_qty > 0) {
-            StockAlert::query()
-                ->where('product_id', $this->id)
-                ->where('notified', false)
-                ->update([
-                    'notified' => true,
-                    'notified_at' => now(),
-                ]);
-        }
+        app(InventoryService::class)->adjust(
+            $this,
+            $delta,
+            $reason,
+            StockMovementType::tryFrom($type) ?? StockMovementType::Adjustment,
+        );
     }
 
     public function stockAlerts(): HasMany

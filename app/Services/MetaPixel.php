@@ -27,7 +27,7 @@ class MetaPixel
     public static function sendCapi(string $eventName, array $customData = [], array $userData = [], ?string $eventId = null): void
     {
         $pixelId = self::pixelId();
-        $token = Setting::getValue('seo', 'capi_token');
+        $token = Setting::getSecret('seo', 'capi_token');
 
         if (! $pixelId || ! $token) {
             return;
@@ -57,6 +57,7 @@ class MetaPixel
 
         try {
             Http::withToken($token)
+                ->timeout(5)
                 ->post("https://graph.facebook.com/v19.0/{$pixelId}/events", $payload);
         } catch (\Throwable) {
             // Non-blocking for storefront.

@@ -8,11 +8,13 @@ use App\Services\SitemapBuilder;
 use App\Support\StaffAccess;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
@@ -28,13 +30,13 @@ class ManageSitemapTools extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMap;
 
-    protected static ?string $navigationLabel = 'Sitemap Tools';
+    protected static ?string $navigationLabel = 'Sitemap';
 
-    protected static ?string $title = 'Sitemap Tools';
+    protected static ?string $title = 'Sitemap';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'System';
+    protected static string|\UnitEnum|null $navigationGroup = 'Marketing & SEO';
 
-    protected static ?int $navigationSort = 91;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'sitemap-tools';
 
@@ -103,36 +105,46 @@ class ManageSitemapTools extends Page
                 ->id('form')
                 ->livewireSubmitHandler('saveOptions')
                 ->footer([
-                    Action::make('saveOptions')
-                        ->label('Save options')
-                        ->submit('saveOptions'),
-                    Action::make('regenerateAll')
-                        ->label('Regenerate all')
-                        ->color('primary')
-                        ->action('regenerateAll'),
-                    Action::make('regenerateProducts')
-                        ->label('Regenerate products')
-                        ->color('gray')
-                        ->action('regenerateProducts'),
-                    Action::make('regenerateCategories')
-                        ->label('Regenerate categories')
-                        ->color('gray')
-                        ->action('regenerateCategories'),
-                    Action::make('regenerateCollections')
-                        ->label('Regenerate collections')
-                        ->color('gray')
-                        ->action('regenerateCollections'),
-                    Action::make('openSitemap')
-                        ->label('Open sitemap')
-                        ->color('gray')
-                        ->url(url('/sitemap.xml'), shouldOpenInNewTab: true),
-                    Action::make('resetRobots')
-                        ->label('Reset robots.txt')
-                        ->color('gray')
-                        ->requiresConfirmation()
-                        ->action('resetRobots'),
+                    Actions::make([
+                        Action::make('saveOptions')
+                            ->label('Save options')
+                            ->submit('saveOptions'),
+                    ])->sticky()->key('form-actions'),
                 ]),
         ]);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            ActionGroup::make([
+                Action::make('regenerateAll')->label('Everything')->action('regenerateAll'),
+                Action::make('regenerateProducts')->label('Products only')->action('regenerateProducts'),
+                Action::make('regenerateCategories')->label('Categories only')->action('regenerateCategories'),
+                Action::make('regenerateCollections')->label('Collections only')->action('regenerateCollections'),
+            ])
+                ->label('Regenerate')
+                ->icon(Heroicon::OutlinedArrowPath)
+                ->button(),
+            Action::make('openSitemap')
+                ->label('View sitemap')
+                ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                ->color('gray')
+                ->url(url('/sitemap.xml'), shouldOpenInNewTab: true),
+            ActionGroup::make([
+                Action::make('resetRobots')
+                    ->label('Reset robots.txt')
+                    ->icon(Heroicon::OutlinedExclamationTriangle)
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalDescription('Replaces your robots.txt text with the default rules.')
+                    ->action('resetRobots'),
+            ])
+                ->label('More')
+                ->icon(Heroicon::EllipsisVertical)
+                ->color('gray')
+                ->button(),
+        ];
     }
 
     public function saveOptions(): void
@@ -180,7 +192,7 @@ class ManageSitemapTools extends Page
 
         Notification::make()
             ->title('robots.txt reset to default')
-            ->body('Edit the full text anytime under Settings → SEO & Ads.')
+            ->body('Edit the full text anytime under Marketing & SEO → SEO settings.')
             ->success()
             ->send();
     }

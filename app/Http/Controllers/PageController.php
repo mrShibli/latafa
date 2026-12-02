@@ -6,6 +6,9 @@ use App\Models\ContactMessage;
 use App\Models\Page;
 use App\Models\Setting;
 use App\Models\SizeChart;
+use App\Services\InboxService;
+use App\Support\ContactDetails;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -50,36 +53,56 @@ class PageController extends Controller
         ]);
     }
 
-    public function contactSubmit(Request $request): RedirectResponse
+    public function contactSubmit(Request $request, InboxService $inbox): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'contact' => ['required', 'string', 'max:120'],
+            'contact' => ['required', 'string', 'max:120', $this->emailOrMobileRule()],
             'order_id' => ['nullable', 'string', 'max:40'],
             'message' => ['required', 'string', 'max:2000'],
         ]);
 
-        ContactMessage::query()->create($validated);
+        $inbox->received(ContactMessage::query()->create($validated + ['type' => ContactMessage::TYPE_CONTACT]));
 
         return back()->with('status', __('Thank you. Our team will reply soon.'));
     }
 
-    public function wholesaleSubmit(Request $request): RedirectResponse
+    public function wholesaleSubmit(Request $request, InboxService $inbox): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'contact' => ['required', 'string', 'max:120'],
+            'contact' => ['required', 'string', 'max:120', $this->emailOrMobileRule()],
             'message' => ['required', 'string', 'max:2000'],
         ]);
 
-        ContactMessage::query()->create([
-            'name' => $validated['name'],
-            'contact' => $validated['contact'],
-            'order_id' => 'wholesale',
-            'message' => '[Wholesale] '.$validated['message'],
-        ]);
+        $inbox->received(ContactMessage::query()->create($validated + ['type' => ContactMessage::TYPE_WHOLESALE]));
 
         return back()->with('status', __('Thank you. Our team will reply soon.'));
+    }
+
+    protected function emailOrMobileRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! ContactDetails::isValid((string) $value)) {
+                $fail(__('Enter an email address or a Bangladesh mobile number (01XXXXXXXXX).'));
+            }
+        };
+    }
+
+    public function show(string $slug): View|RedirectResponse
+    {
+        $builtIn = ['home' => '/', 'about' => '/about', 'contact' => '/contact', 'faq' => '/faq', 'wholesale' => '/wholesale', 'size-guide' => '/size-guide'];
+        if (isset($builtIn[$slug])) {
+            return redirect($builtIn[$slug], 301);
+        }
+        if (str_starts_with($slug, 'policy-')) {
+            return redirect()->route('policies.show', substr($slug, 7), 301);
+        }
+
+        $page = Page::findBySlug($slug);
+        abort_unless($page && $page->is_published, 404);
+
+        return view('pages.custom', ['page' => $page]);
     }
 
     public function policy(string $slug): View

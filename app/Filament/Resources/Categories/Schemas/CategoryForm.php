@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Categories\Schemas;
 
+use App\Support\ImageUploadHints;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -26,8 +27,14 @@ class CategoryForm
                     TextInput::make('slug')->required()->unique(ignoreRecord: true),
                     Textarea::make('description')->label('Description (EN)')->rows(3)->columnSpanFull(),
                     Textarea::make('description_bn')->label('Description (BN)')->rows(3)->columnSpanFull(),
-                    FileUpload::make('image')->image()->directory('categories'),
-                    FileUpload::make('banner_image')->image()->directory('categories'),
+                    FileUpload::make('image')
+                        ->image()
+                        ->directory('categories')
+                        ->helperText(ImageUploadHints::categoryTile()),
+                    FileUpload::make('banner_image')
+                        ->image()
+                        ->directory('categories')
+                        ->helperText(ImageUploadHints::categoryBanner()),
                     TextInput::make('sort_order')->numeric()->default(0),
                     Toggle::make('is_active')->default(true),
                     Toggle::make('show_in_nav')->default(true),
@@ -59,7 +66,10 @@ class CategoryForm
                     TextInput::make('meta_title_bn')->label('Meta title (BN)'),
                     Textarea::make('meta_description')->label('Meta description (EN)')->rows(3),
                     Textarea::make('meta_description_bn')->label('Meta description (BN)')->rows(3),
-                    FileUpload::make('og_image')->image()->directory('seo'),
+                    FileUpload::make('og_image')
+                        ->image()
+                        ->directory('seo')
+                        ->helperText(ImageUploadHints::openGraph()),
                 ])->columns(2),
             ]),
         ]);

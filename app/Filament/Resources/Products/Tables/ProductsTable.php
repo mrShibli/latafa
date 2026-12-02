@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Products\Tables;
 
+use App\Filament\Resources\Products\Support\StockActions;
 use App\Models\ActivityLog;
 use App\Models\Product;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -34,7 +36,7 @@ class ProductsTable
                     ->square()
                     ->height(56)
                     ->checkFileExistence(false)
-                    ->getStateUsing(fn (Product $record) => $record->coverUrl()),
+                    ->getStateUsing(fn (Product $record): ?string => ($cover = $record->coverUrl()) ? url($cover) : null),
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('sku')->label('SKU')->searchable()->toggleable(),
                 TextColumn::make('category.name')->sortable()->searchable(),
@@ -251,35 +253,46 @@ class ProductsTable
             ->persistFiltersInSession()
             ->recordActions([
                 EditAction::make(),
-                Action::make('duplicate')
-                    ->label('Duplicate')
-                    ->action(function (Product $record) {
-                        $copy = $record->replicate(['slug', 'sku']);
-                        $copy->name = $record->name.' (Copy)';
-                        $copy->slug = $record->slug.'-copy-'.now()->format('His');
-                        $copy->sku = $record->sku.'-C'.random_int(10, 99);
-                        $copy->status = 'draft';
-                        $copy->published_at = null;
-                        $copy->save();
-                        if ($record->tags()->exists()) {
-                            $copy->tags()->sync($record->tags()->pluck('tags.id'));
-                        }
-                        ActivityLog::record('product.duplicated', $copy);
-                    }),
-                Action::make('adjustStock')
-                    ->label('Adjust stock')
-                    ->icon('heroicon-o-adjustments-horizontal')
-                    ->form([
-                        TextInput::make('delta')->numeric()->required()->helperText('Use negative to reduce'),
-                        TextInput::make('reason')->required(),
-                    ])
-                    ->action(function (Product $record, array $data) {
-                        $record->adjustStock((int) $data['delta'], 'adjustment', $data['reason']);
-                        ActivityLog::record('stock.adjusted', $record, $data);
-                    }),
+                ActionGroup::make([
+                    ActionGroup::make([
+                        Action::make('duplicate')
+                            ->label('Duplicate')
+                            ->action(function (Product $record) {
+                                $copy = $record->replicate(['slug', 'sku']);
+                                $copy->name = $record->name.' (Copy)';
+                                $copy->slug = $record->slug.'-copy-'.now()->format('His');
+                                $copy->sku = $record->sku.'-C'.random_int(10, 99);
+                                $copy->status = 'draft';
+                                $copy->published_at = null;
+                                $copy->save();
+                                if ($record->tags()->exists()) {
+                                    $copy->tags()->sync($record->tags()->pluck('tags.id'));
+                                }
+                                ActivityLog::record('product.duplicated', $copy);
+                            })
+                            ->icon('heroicon-o-document-duplicate'),
+                        Action::make('viewOnSite')
+                            ->label('View on site')
+                            ->icon('heroicon-o-arrow-top-right-on-square')
+                            ->visible(fn (Product $record): bool => $record->status === 'published')
+                            ->url(fn (Product $record): string => route('products.show', $record), shouldOpenInNewTab: true),
+                    ])->dropdown(false),
+                    ActionGroup::make([
+                        StockActions::stockIn(),
+                        StockActions::adjust(),
+                        StockActions::markDamaged(),
+                        StockActions::setCounted(),
+                    ])->dropdown(false),
+                ])
+                    ->label('More')
+                    ->icon('heroicon-m-ellipsis-vertical')
+                    ->button()
+                    ->outlined()
+                    ->color('gray'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    StockActions::bulkStockIn(),
                     DeleteBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                     RestoreBulkAction::make(),

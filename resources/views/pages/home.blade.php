@@ -44,14 +44,43 @@
         /** @var \Illuminate\Support\Collection<int, \App\Models\Product> $products */
         $hero = $page?->section('hero') ?? [];
         $lookbook = $page?->section('lookbook') ?? [];
-        $heroImage = $hero['image'] ?? '/images/lookbook/hero.webp';
+        $heroSlides = \App\Support\HeroSlides::from($hero);
     @endphp
     <section class="relative h-[90vh] overflow-hidden bg-surface">
         <div
-            class="absolute inset-0 scale-105 bg-cover bg-center"
-            style="background-image: linear-gradient(180deg, rgba(28,27,26,0.18), rgba(28,27,26,0.35)), url('{{ $heroImage }}');"
-            data-parallax
-        ></div>
+            class="absolute inset-0"
+            @if ($heroSlides['crossfade'])
+                x-data="heroFader({ interval: {{ $heroSlides['interval'] }}, fade: {{ $heroSlides['fade'] }} })"
+            @endif
+        >
+            @foreach ($heroSlides['crossfade'] ? $heroSlides['slides'] : array_slice($heroSlides['slides'], 0, 1) as $index => $slide)
+                <picture
+                    class="absolute inset-0 transition-opacity ease-in-out"
+                    style="opacity: {{ $index === 0 ? 1 : 0 }};"
+                    data-hero-slide
+                    @if ($index > 0) aria-hidden="true" @endif
+                >
+                    @if ($slide['mobile'])
+                        <source media="(max-width: 767px)" {{ $index === 0 ? 'srcset' : 'data-srcset' }}="{{ $slide['mobile'] }}">
+                    @endif
+                    <img
+                        @if ($index === 0)
+                            src="{{ $slide['src'] }}"
+                            fetchpriority="high"
+                            loading="eager"
+                        @else
+                            data-src="{{ $slide['src'] }}"
+                        @endif
+                        alt="{{ $index === 0 ? $slide['alt'] : '' }}"
+                        class="h-full w-full object-cover"
+                        width="2000"
+                        height="1200"
+                        decoding="async"
+                    >
+                </picture>
+            @endforeach
+            <div class="absolute inset-0" style="background: linear-gradient(180deg, rgba(28,27,26,0.18), rgba(28,27,26,0.35));" aria-hidden="true"></div>
+        </div>
 
         <div class="relative z-10 flex h-full flex-col items-center justify-center px-5 text-center text-canvas">
             <p class="text-xs uppercase tracking-eyebrow">{{ localized_content($hero, 'eyebrow', locale_is_bn() ? 'উইমেনস ফ্যাশন · বাংলাদেশে ডিজাইন' : 'Women\'s fashion · Designed in Bangladesh') }}</p>
@@ -99,7 +128,7 @@
                     <a href="{{ route('collections.show', $category) }}" class="group block text-center">
                         <div class="aspect-[2/3] overflow-hidden bg-surface">
                             <img
-                                src="/images/lookbook/{{ $category->slug }}.webp"
+                                src="{{ media_url($category->image) ?? '/images/lookbook/'.$category->slug.'.webp' }}"
                                 alt="{{ $category->t('name') }}"
                                 width="600"
                                 height="900"

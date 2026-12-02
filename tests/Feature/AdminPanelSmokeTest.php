@@ -53,6 +53,12 @@ class AdminPanelSmokeTest extends TestCase
             '/admin/manage-settings',
             '/admin/sitemap-tools',
             '/admin/delivery-gateways',
+            '/admin/settings/checkout',
+            '/admin/marketing/seo',
+            '/admin/marketing/meta-pixel',
+            '/admin/content/footer-and-menus',
+            '/admin/system/storage',
+            '/admin/profile',
         ];
 
         foreach ($paths as $path) {
@@ -106,7 +112,7 @@ class AdminPanelSmokeTest extends TestCase
             '/admin/orders/'.Order::query()->value('id').'/edit',
             '/admin/coupons/'.Coupon::query()->value('id').'/edit',
             '/admin/customers/'.User::query()->whereNull('role')->value('id').'/edit',
-            '/admin/contact-messages/'.ContactMessage::query()->value('id').'/edit',
+            '/admin/contact-messages/'.ContactMessage::query()->value('id'),
             '/admin/pages/'.Page::query()->value('id').'/edit',
             '/admin/staff/'.$this->admin->id.'/edit',
             '/admin/redirects/'.Redirect::query()->value('id').'/edit',

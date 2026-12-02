@@ -15,7 +15,7 @@ class OrderController extends Controller
 
         if (! session()->pull($tokenKey)) {
             return redirect()
-                ->route('orders.track', ['number' => $order->number, 'phone' => $order->phone])
+                ->route('orders.track', ['number' => $order->number])
                 ->with('status', __('Enter your phone to view this order.'));
         }
 
@@ -32,7 +32,7 @@ class OrderController extends Controller
             'order' => null,
             'error' => null,
             'number' => $request->query('number'),
-            'phone' => $request->query('phone'),
+            'phone' => null,
         ]);
     }
 

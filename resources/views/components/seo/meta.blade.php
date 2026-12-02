@@ -26,23 +26,27 @@
     $canonicalUrl = $canonical ?? url()->current();
 
     $defaultOg = $seoSettings['default_og'] ?? null;
-    if (is_string($defaultOg) && $defaultOg !== '' && ! str_starts_with($defaultOg, '/') && ! str_starts_with($defaultOg, 'http')) {
-        $defaultOg = '/storage/'.$defaultOg;
-    }
 
-    $ogImageSource = $image ?: ($defaultOg ?: '/images/lookbook/hero.webp');
+    $ogImageSource = media_url(is_string($image) ? $image : null)
+        ?: (media_url(is_string($defaultOg) ? $defaultOg : null) ?: '/images/lookbook/hero.webp');
     $ogImage = str_starts_with((string) $ogImageSource, 'http')
         ? $ogImageSource
         : url($ogImageSource);
 
     $googleVerification = trim((string) ($seoSettings['google_site_verification'] ?? ''));
     $bingVerification = trim((string) ($seoSettings['bing_site_verification'] ?? ''));
+    $hreflang = hreflang_urls($canonicalUrl);
+    $ogLocale = locale_is_bn() ? 'bn_BD' : 'en_BD';
+    $ogLocaleAlt = locale_is_bn() ? 'en_BD' : 'bn_BD';
 @endphp
 
 <title>{{ $pageTitle }}</title>
 <meta name="description" content="{{ $description }}">
 <meta name="robots" content="{{ $robots }}">
 <link rel="canonical" href="{{ $canonicalUrl }}">
+<link rel="alternate" hreflang="en" href="{{ $hreflang['en'] }}">
+<link rel="alternate" hreflang="bn" href="{{ $hreflang['bn'] }}">
+<link rel="alternate" hreflang="x-default" href="{{ $hreflang['en'] }}">
 
 @if ($googleVerification !== '')
     <meta name="google-site-verification" content="{{ $googleVerification }}">
@@ -52,7 +56,8 @@
 @endif
 
 <meta property="og:site_name" content="{{ $brandLabel }}">
-<meta property="og:locale" content="en_BD">
+<meta property="og:locale" content="{{ $ogLocale }}">
+<meta property="og:locale:alternate" content="{{ $ogLocaleAlt }}">
 <meta property="og:type" content="{{ $type }}">
 <meta property="og:title" content="{{ $pageTitle }}">
 <meta property="og:description" content="{{ $description }}">

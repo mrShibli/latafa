@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Models\SizeChart;
 use App\Models\Tag;
+use App\Support\SiteNavigation;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -107,7 +108,12 @@ class UnifiedAdminSeeder extends Seeder
                             'cta_label' => 'Explore the Edit',
                             'cta_label_bn' => 'এডিট দেখুন',
                             'cta_url' => '/collections/festive-edit',
-                            'image' => '/images/lookbook/hero.webp',
+                            'images' => [
+                                ['image' => '/images/lookbook/hero.webp', 'alt' => 'Latafa festive wear', 'alt_bn' => 'লাতাফা ফেস্টিভ ওয়্যার'],
+                            ],
+                            'crossfade' => false,
+                            'interval' => 6,
+                            'fade' => 1.2,
                         ],
                     ]
                 );
@@ -258,6 +264,13 @@ class UnifiedAdminSeeder extends Seeder
             'copyright' => '© '.date('Y').' Latafa. All rights reserved.',
         ]);
 
+        if (Setting::getValue(SiteNavigation::SETTING_GROUP, 'footer') === null) {
+            Setting::setMany(SiteNavigation::SETTING_GROUP, [
+                'header' => SiteNavigation::defaultHeader(),
+                'footer' => SiteNavigation::defaultFooter(),
+            ]);
+        }
+
         Setting::setMany('auth', [
             'google_login' => false,
             'facebook_login' => false,
@@ -270,6 +283,7 @@ class UnifiedAdminSeeder extends Seeder
                 'value' => 10,
                 'min_subtotal' => 0,
                 'is_active' => true,
+                'show_on_checkout' => true,
             ]
         );
     }

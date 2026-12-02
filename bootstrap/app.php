@@ -2,11 +2,14 @@
 
 use App\Http\Middleware\ApplyRedirects;
 use App\Http\Middleware\CheckMaintenance;
+use App\Http\Middleware\RejectHoneypot;
 use App\Http\Middleware\SetLocale;
+use App\Models\NotFoundHit;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -23,6 +26,9 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
             CheckMaintenance::class,
         ]);
+        $middleware->alias([
+            'honeypot' => RejectHoneypot::class,
+        ]);
         $middleware->validateCsrfTokens(except: [
             'webhooks/pathao',
             'webhooks/steadfast',
@@ -32,4 +38,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->renderable(function (NotFoundHttpException $e, Request $request) {
+            if ($request->isMethod('GET') || $request->isMethod('HEAD')) {
+                NotFoundHit::record($request->getRequestUri(), $request->headers->get('referer'));
+            }
+
+            return null;
+        });
     })->create();

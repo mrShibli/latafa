@@ -2,58 +2,65 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\ContactMessage;
+use App\Filament\Resources\Orders\OrderResource;
+use App\Filament\Resources\Products\ProductResource;
 use App\Models\Order;
 use App\Models\OrderItem;
-use App\Models\Product;
-use App\Models\StockAlert;
-use App\Models\Wishlist;
+use App\Support\StaffAccess;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class StatsOverview extends StatsOverviewWidget
 {
+    /** @var list<string> */
+    public const NON_REVENUE_STATUSES = ['cancelled', 'returned'];
+
+    protected static ?int $sort = 1;
+
+    protected ?string $heading = 'Today';
+
+    protected ?string $description = 'Revenue excludes cancelled and returned orders.';
+
+    public static function canView(): bool
+    {
+        return StaffAccess::canManageOrders();
+    }
+
     protected function getStats(): array
     {
-        $today = Order::query()->whereDate('created_at', today())->sum('total_bdt');
-        $week = Order::query()->where('created_at', '>=', now()->subDays(7))->sum('total_bdt');
-        $month = Order::query()->where('created_at', '>=', now()->subDays(30))->sum('total_bdt');
-        $orderCount7 = Order::query()->where('created_at', '>=', now()->subDays(7))->count();
+        $today = $this->revenueOrders()->where('created_at', '>=', today())->sum('total_bdt');
+        $todayOrders = $this->revenueOrders()->where('created_at', '>=', today())->count();
+        $week = $this->revenueOrders()->where('created_at', '>=', now()->subDays(7))->sum('total_bdt');
+        $month = $this->revenueOrders()->where('created_at', '>=', now()->subDays(30))->sum('total_bdt');
+        $orderCount7 = $this->revenueOrders()->where('created_at', '>=', now()->subDays(7))->count();
         $aov = $orderCount7 > 0 ? (int) round($week / $orderCount7) : 0;
-        $pending = Order::query()->whereIn('status', ['pending_confirmation', 'processing'])->count();
-        $codPending = Order::query()
-            ->where('payment_method', 'cod')
-            ->where('status', 'pending_confirmation')
-            ->count();
-        $unfulfilled = Order::query()
-            ->whereIn('status', ['processing', 'quality_checked'])
-            ->count();
-        $lowStock = Product::query()->where('track_inventory', true)
-            ->whereColumn('stock_qty', '<=', 'low_stock_threshold')
-            ->count();
-        $inbox = ContactMessage::query()->where('status', 'new')->count();
-        $wishlists = Wishlist::query()->count();
-        $alerts = StockAlert::query()->where('notified', false)->count();
         $top = OrderItem::query()
+            ->whereHas('order', fn (Builder $query) => $query->whereNotIn('status', self::NON_REVENUE_STATUSES))
             ->select('product_name', DB::raw('sum(quantity) as qty'))
             ->groupBy('product_name')
             ->orderByDesc('qty')
             ->value('product_name');
+        $ordersUrl = OrderResource::getUrl('index', ['tab' => 'all']);
 
         return [
-            Stat::make('Today revenue', 'BDT '.number_format($today)),
-            Stat::make('7-day revenue', 'BDT '.number_format($week)),
-            Stat::make('30-day revenue', 'BDT '.number_format($month)),
-            Stat::make('7-day AOV', 'BDT '.number_format($aov)),
-            Stat::make('Open orders', (string) $pending),
-            Stat::make('COD pending confirm', (string) $codPending),
-            Stat::make('Unfulfilled', (string) $unfulfilled),
-            Stat::make('Low stock', (string) $lowStock),
-            Stat::make('New inbox', (string) $inbox),
-            Stat::make('Wishlist saves', (string) $wishlists),
-            Stat::make('Restock alerts', (string) $alerts),
-            Stat::make('Top product', $top ?: '—'),
+            Stat::make('Revenue today', 'BDT '.number_format($today))->url($ordersUrl),
+            Stat::make('Orders today', (string) $todayOrders)->url($ordersUrl),
+            Stat::make('Last 7 days', 'BDT '.number_format($week))
+                ->description('Average order BDT '.number_format($aov))
+                ->url($ordersUrl),
+            Stat::make('Last 30 days', 'BDT '.number_format($month))->url($ordersUrl),
+            Stat::make('Best seller', $top ?: '—')
+                ->url($top && StaffAccess::canManageCatalog() ? ProductResource::getUrl('index', ['search' => $top]) : null),
         ];
+    }
+
+    /**
+     * @return Builder<Order>
+     */
+    protected function revenueOrders(): Builder
+    {
+        return Order::query()->whereNotIn('status', self::NON_REVENUE_STATUSES);
     }
 }

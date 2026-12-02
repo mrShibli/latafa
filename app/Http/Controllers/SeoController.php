@@ -80,7 +80,11 @@ class SeoController extends Controller
                 'new',
                 $product->price_bdt.' BDT',
                 route('products.show', $product),
-                url($product->primary_image),
+                (static function (?string $path): string {
+                    $resolved = media_url($path) ?: '/images/lookbook/hero.webp';
+
+                    return str_starts_with($resolved, 'http') ? $resolved : url($resolved);
+                })($product->coverPath() ?: $product->primary_image),
                 'Latafa',
             ];
         }

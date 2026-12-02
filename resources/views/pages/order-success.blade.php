@@ -22,14 +22,14 @@
                 </svg>
             </div>
             <h1 class="mt-8 font-display text-4xl tracking-display md:text-5xl">Thank You for Your Order</h1>
-            <p class="mt-4 text-sm text-muted">Your order has been received and reserved for quality check.</p>
+            <p class="mt-4 text-sm text-muted">Your order is confirmed. Our team will call shortly to verify details and any advance payment.</p>
             <p class="mt-6 font-display text-2xl text-ink">#{{ $order->number }}</p>
         </div>
 
         <div class="mt-12 bg-surface px-6 py-8 md:px-8">
             <p class="text-xs uppercase tracking-eyebrow text-muted">What happens next</p>
             <p class="mt-4 text-sm leading-relaxed text-ink">
-                Our concierge will confirm your order by call or SMS shortly. Estimated delivery:
+                We will call to confirm your order and collect any advance if needed. Estimated delivery after confirmation:
                 <strong class="font-medium">{{ $order->is_dhaka_metro ? '2–3 days within Dhaka Metro' : '3–5 days nationwide' }}</strong>.
                 Custom-stitched pieces may require additional atelier time.
             </p>

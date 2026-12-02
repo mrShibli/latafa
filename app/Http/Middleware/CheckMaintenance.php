@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Setting;
 use App\Models\User;
 use Closure;
+use Filament\Facades\Filament;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,7 +23,7 @@ class CheckMaintenance
         if ($maintenance) {
             $user = Auth::user();
             $isStaff = $user instanceof User
-                && in_array($user->role, ['super_admin', 'order_manager', 'content_editor'], true);
+                && $user->canAccessPanel(Filament::getPanel('admin'));
 
             if (! $isStaff) {
                 return response()->view('pages.maintenance', [

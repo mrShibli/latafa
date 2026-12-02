@@ -2,6 +2,8 @@
 
 @php
     /** @var \Illuminate\Support\Collection<int, \App\Models\SizeChart> $charts */
+    /** @var \App\Models\Page|null $page */
+    $intro = $page?->section('intro') ?? [];
 @endphp
 
 @push('meta')
@@ -17,12 +19,12 @@
         class="mx-auto max-w-4xl px-5 py-20 md:px-10"
         x-data="{ unit: 'inch' }"
     >
-        <p class="text-xs uppercase tracking-eyebrow text-muted">{{ locale_is_bn() ? 'ফিট গাইড' : 'Fit guide' }}</p>
-        <h1 class="mt-4 font-display text-5xl tracking-display">{{ __('Size Guide') }}</h1>
+        <p class="text-xs uppercase tracking-eyebrow text-muted">{{ localized_content($intro, 'eyebrow', locale_is_bn() ? 'ফিট গাইড' : 'Fit guide') }}</p>
+        <h1 class="mt-4 font-display text-5xl tracking-display">{{ localized_content($intro, 'title', __('Size Guide')) }}</h1>
         <p class="mt-5 max-w-2xl text-sm leading-relaxed text-muted">
-            {{ locale_is_bn()
+            {{ localized_content($intro, 'body', locale_is_bn()
                 ? 'কামিজের দৈর্ঘ্য, হাতা ও ওড়নার মাপ মিলিয়ে নিন। স্ট্যান্ডার্ড চার্ট ব্যবহার করুন, অথবা স্টিচিংয়ের জন্য কাস্টম মাপ সেভ করুন।'
-                : 'Match kameez length, sleeve, and dupatta width carefully. Use the standard chart, or save custom measurements for stitching.' }}
+                : 'Match kameez length, sleeve, and dupatta width carefully. Use the standard chart, or save custom measurements for stitching.') }}
         </p>
 
         <div class="mt-10 flex items-center gap-3 text-xs uppercase tracking-eyebrow">

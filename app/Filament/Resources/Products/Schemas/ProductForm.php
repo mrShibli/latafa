@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Products\Schemas;
 
+use App\Support\ImageUploadHints;
 use App\Support\Pricing;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -68,16 +69,13 @@ class ProductForm
                                     ->label('Cover photo')
                                     ->image()
                                     ->directory('products/covers')
-                                    ->disk('public')
-                                    ->visibility('public')
-                                    ->helperText('Shows in product list preview and cards. Always visible.'),
+                                    ->helperText(ImageUploadHints::productCover()),
                                 FileUpload::make('primary_image')
                                     ->label('Primary / fallback image')
                                     ->image()
                                     ->directory('products')
-                                    ->disk('public')
-                                    ->visibility('public')
-                                    ->required(fn (string $operation) => $operation === 'create'),
+                                    ->required(fn (string $operation) => $operation === 'create')
+                                    ->helperText(ImageUploadHints::productPrimary()),
                                 TextInput::make('primary_image_alt')
                                     ->label('Cover / primary alt text')
                                     ->required(fn (string $operation) => $operation === 'create')
@@ -85,15 +83,13 @@ class ProductForm
                                 FileUpload::make('hover_image')
                                     ->image()
                                     ->directory('products')
-                                    ->disk('public')
-                                    ->visibility('public'),
+                                    ->helperText(ImageUploadHints::productHover()),
                                 FileUpload::make('gallery')
                                     ->image()
                                     ->multiple()
                                     ->directory('products')
-                                    ->disk('public')
-                                    ->visibility('public')
-                                    ->reorderable(),
+                                    ->reorderable()
+                                    ->helperText(ImageUploadHints::productGallery()),
                                 TextInput::make('video_url')->url()->columnSpanFull(),
                             ])->columns(2),
 
@@ -105,16 +101,12 @@ class ProductForm
                                     ->multiple()
                                     ->reorderable()
                                     ->directory('products/catalog-pages')
-                                    ->disk('public')
-                                    ->visibility('public')
-                                    ->helperText('Upload lookbook pages as images. On save they convert into one catalog PDF. Preview on PDP uses these pages (same scroll style).')
+                                    ->helperText(ImageUploadHints::catalogPages())
                                     ->columnSpanFull(),
                                 FileUpload::make('catalog_pdf')
                                     ->label('Catalog PDF packet')
                                     ->acceptedFileTypes(['application/pdf'])
                                     ->directory('catalogs')
-                                    ->disk('public')
-                                    ->visibility('public')
                                     ->helperText('Upload a finished PDF, or leave empty and we build it from catalog images / cover.')
                                     ->columnSpanFull(),
                                 Toggle::make('rebuild_catalog_from_images')
@@ -170,7 +162,10 @@ class ProductForm
                                     })
                                     ->helperText('Storefront price. Editing this recalculates margin from cost.'),
                                 TextInput::make('compare_at_bdt')->numeric()->prefix('BDT'),
-                                TextInput::make('stitched_price_bdt')->numeric()->prefix('BDT'),
+                                TextInput::make('stitched_price_bdt')
+                                    ->numeric()
+                                    ->prefix('BDT')
+                                    ->helperText('Price when customer chooses Custom Stitched. Falls back to base price if empty.'),
                             ])->columns(3),
 
                         Tab::make('Sizes & Stock')
@@ -183,16 +178,33 @@ class ProductForm
                                     ->options([
                                         'XS' => 'XS', 'S' => 'S', 'M' => 'M', 'L' => 'L', 'XL' => 'XL', 'XXL' => 'XXL',
                                     ]),
-                                Toggle::make('track_inventory')->default(true),
-                                TextInput::make('stock_qty')->numeric()->default(0)->required(),
+                                Toggle::make('track_inventory')->default(true)->live(),
+                                TextInput::make('stock_qty')
+                                    ->label(fn (string $operation): string => $operation === 'create' ? 'Opening stock' : 'Stock on hand')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->default(0)
+                                    ->required()
+                                    ->disabled(fn (string $operation): bool => $operation !== 'create')
+                                    ->dehydrated(fn (string $operation): bool => $operation === 'create')
+                                    ->helperText(fn (string $operation): string => $operation === 'create'
+                                        ? 'Recorded as an "Opening stock" movement.'
+                                        : 'Change stock with Stock in, Adjust or Stock count so every change is logged.'),
                                 TextInput::make('low_stock_threshold')->numeric()->default(5),
-                                Toggle::make('in_stock')->default(true),
+                                Toggle::make('in_stock')
+                                    ->default(true)
+                                    ->visible(fn (callable $get): bool => ! $get('track_inventory'))
+                                    ->helperText('Only for untracked products. Tracked products are in stock when quantity is above zero.'),
                             ])->columns(2),
 
                         Tab::make('Stitching')
                             ->schema([
-                                Toggle::make('is_unstitched_available')->default(true),
-                                Toggle::make('is_stitched_available')->default(false),
+                                Toggle::make('is_unstitched_available')
+                                    ->default(true)
+                                    ->helperText('Off = listing/PDP only offer Custom Stitched (size required).'),
+                                Toggle::make('is_stitched_available')
+                                    ->default(false)
+                                    ->helperText('On = PDP shows Unstitched / Custom Stitched toggle and size picker for stitched.'),
                             ])->columns(2),
 
                         Tab::make('Content')
@@ -219,7 +231,10 @@ class ProductForm
                                 Textarea::make('meta_description_bn')->label('Meta description (BN)')->rows(3),
                                 TextInput::make('primary_image_alt')->label('Image alt (EN)'),
                                 TextInput::make('primary_image_alt_bn')->label('Image alt (BN)'),
-                                FileUpload::make('og_image')->image()->directory('seo')->disk('public'),
+                                FileUpload::make('og_image')
+                                    ->image()
+                                    ->directory('seo')
+                                    ->helperText(ImageUploadHints::openGraph()),
                             ])->columns(2),
                     ]),
             ]);

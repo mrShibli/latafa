@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -45,6 +47,8 @@ use Illuminate\Support\Carbon;
  */
 class Order extends Model
 {
+    use LogsActivity;
+
     protected $fillable = [
         'user_id',
         'number',
@@ -76,6 +80,11 @@ class Order extends Model
         'courier_status',
         'delivery_fee_bdt',
         'courier_raw',
+        'courier_synced_at',
+        'cod_settled_at',
+        'cod_settled_amount_bdt',
+        'cod_settlement_reference',
+        'cod_settled_by',
         'staff_notes',
     ];
 
@@ -86,8 +95,18 @@ class Order extends Model
             'quality_checked_at' => 'datetime',
             'handed_to_courier_at' => 'datetime',
             'delivered_at' => 'datetime',
+            'stock_deducted_at' => 'datetime',
+            'stock_released_at' => 'datetime',
+            'coupon_released_at' => 'datetime',
             'courier_raw' => 'array',
+            'courier_synced_at' => 'datetime',
+            'cod_settled_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::deleting(fn (Order $order): bool => ! $order->holdsStock());
     }
 
     public function hasCourierConsignment(): bool
@@ -121,9 +140,52 @@ class Order extends Model
         return 'BDT '.number_format($this->total_bdt);
     }
 
+    /**
+     * Cash the courier should hand back after delivery: collected COD minus their delivery fee.
+     */
+    public function expectedCourierPayout(): int
+    {
+        return max(0, $this->dueBalance() - (int) $this->delivery_fee_bdt);
+    }
+
+    public function isCodSettled(): bool
+    {
+        return $this->cod_settled_at !== null;
+    }
+
+    public function activityLogs(): MorphMany
+    {
+        return $this->morphMany(ActivityLog::class, 'subject')->latest();
+    }
+
     public function dueBalance(): int
     {
         return max(0, (int) $this->total_bdt - (int) $this->advance_bdt);
+    }
+
+    public function statusLabel(): string
+    {
+        return match ($this->status) {
+            'pending_confirmation' => 'Pending confirmation',
+            'processing' => 'Processing',
+            'quality_checked' => 'Quality checked',
+            'shipped' => 'Shipped',
+            'delivered' => 'Delivered',
+            'cancelled' => 'Cancelled',
+            'returned' => 'Returned',
+            default => str_replace('_', ' ', ucfirst($this->status)),
+        };
+    }
+
+    public function paymentStatusLabel(): string
+    {
+        return match ($this->payment_status) {
+            'unpaid' => 'Unpaid',
+            'partial' => 'Partial',
+            'paid' => 'Paid',
+            'refunded' => 'Refunded',
+            default => ucfirst((string) $this->payment_status),
+        };
     }
 
     public function syncPaymentStatusFromAdvance(): void
@@ -146,8 +208,29 @@ class Order extends Model
 
     public static function generateNumber(): string
     {
-        $next = (static::query()->max('id') ?? 0) + 1048;
+        $floor = (int) (static::query()->max('id') ?? 0) + 1047;
 
-        return 'LTF-'.$next;
+        return 'LTF-'.Sequence::next('order_number', $floor);
+    }
+
+    public function recalculateTotals(): void
+    {
+        $this->subtotal_bdt = (int) $this->items()->get()->sum(fn (OrderItem $item): int => $item->lineTotal());
+        $this->total_bdt = max(0, $this->subtotal_bdt + (int) $this->shipping_bdt - (int) $this->discount_bdt);
+        $this->syncPaymentStatusFromAdvance();
+        $this->save();
+    }
+
+    /**
+     * True while the order's items are counted out of stock (deducted and not yet returned).
+     */
+    public function holdsStock(): bool
+    {
+        return $this->stock_deducted_at !== null && $this->stock_released_at === null;
+    }
+
+    public function activityIgnoredAttributes(): array
+    {
+        return ['courier_synced_at', 'courier_raw'];
     }
 }

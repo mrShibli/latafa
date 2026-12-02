@@ -9,6 +9,10 @@
         <h1 class="font-display text-4xl tracking-display">Welcome Back</h1>
         <p class="mt-3 text-sm text-muted">Sign in with your email or Bangladesh mobile number.</p>
 
+        @if (session('status'))
+            <p class="mt-8 border border-[rgba(28,27,26,0.12)] px-4 py-3 text-sm">{{ session('status') }}</p>
+        @endif
+
         <form method="POST" action="{{ route('login.store') }}" class="mt-12 space-y-6">
             @csrf
             <div>
@@ -20,10 +24,13 @@
                 <label class="label-quiet" for="password">Password</label>
                 <input id="password" name="password" type="password" required class="field-underline">
             </div>
-            <label class="flex items-center gap-3 text-sm text-muted">
-                <input type="checkbox" name="remember" class="accent-accent">
-                Remember me
-            </label>
+            <div class="flex items-center justify-between gap-4">
+                <label class="flex items-center gap-3 text-sm text-muted">
+                    <input type="checkbox" name="remember" class="accent-accent">
+                    Remember me
+                </label>
+                <a href="{{ route('password.request') }}" class="text-sm text-muted underline underline-offset-4 hover:text-accent">Forgot password?</a>
+            </div>
             <button type="submit" class="btn-primary">Sign In</button>
         </form>
 

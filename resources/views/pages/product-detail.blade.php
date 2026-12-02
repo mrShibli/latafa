@@ -102,6 +102,7 @@
         x-data="{
             stitching: @js($product->is_stitched_available && $product->is_unstitched_available !== false ? 'unstitched' : ($product->is_stitched_available ? 'stitched' : 'unstitched')),
             size: @js(($product->enabled_sizes[0] ?? 'M')),
+            quantity: 1,
             basePrice: {{ $product->price_bdt }},
             stitchedPrice: {{ $product->stitched_price_bdt ?? $product->price_bdt }},
             stitchedAvailable: {{ $product->is_stitched_available ? 'true' : 'false' }},
@@ -116,7 +117,7 @@
                     name: @js($product->name),
                     sku: @js($product->sku),
                     price: this.price,
-                    quantity: 1,
+                    quantity: Math.max(1, this.quantity || 1),
                     stitching: this.stitchedAvailable ? this.stitching : 'unstitched',
                     size: (!this.stitchedAvailable || this.stitching === 'stitched') ? this.size : null,
                 };
@@ -168,17 +169,17 @@
                 </div>
             </x-lightbox>
 
-            @if ($catalogPdf)
-                <div class="mt-6 flex items-center justify-between gap-4 hairline-t pt-6">
-                    <p class="text-xs uppercase tracking-eyebrow text-muted">Catalog packet (PDF)</p>
-                    <a
-                        href="{{ $catalogPdf }}"
-                        target="_blank"
-                        rel="noopener"
-                        class="text-xs uppercase tracking-eyebrow text-ink underline underline-offset-4 hover:text-accent"
-                    >
-                        Open / download PDF
-                    </a>
+            @if ($catalogPdf && $previewPages === [])
+                <div class="mt-6 hairline-t pt-6">
+                    <p class="mb-4 text-xs uppercase tracking-eyebrow text-muted">{{ __('Catalog preview') }}</p>
+                    <div class="overflow-hidden bg-surface">
+                        <iframe
+                            src="{{ $catalogPdf }}#toolbar=0&navpanes=0&view=FitH"
+                            title="{{ __('Catalog preview') }}"
+                            class="h-[70vh] w-full border-0"
+                            loading="lazy"
+                        ></iframe>
+                    </div>
                 </div>
             @endif
         </div>
@@ -220,10 +221,14 @@
                                 {{ __('Custom Stitched') }}
                             </button>
                         </div>
+                        <p class="mt-3 text-xs text-muted" x-show="stitching === 'stitched'" x-cloak>
+                            {{ __('Select a size below. Saved account measurements are attached at checkout when you are signed in.') }}
+                            <a href="{{ route('size-guide') }}" class="ml-1 underline underline-offset-4 hover:text-accent">{{ __('Size Guide') }}</a>
+                        </p>
                     </div>
                 @endif
 
-                <div class="mt-8" x-show="needsSize()">
+                <div class="mt-8" x-show="needsSize()" x-cloak>
                     <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Size') }}</p>
                     <div class="mt-4 flex flex-wrap gap-2">
                         @foreach (($product->enabled_sizes ?: ['XS', 'S', 'M', 'L', 'XL']) as $size)
@@ -237,10 +242,20 @@
                             </button>
                         @endforeach
                     </div>
+                    <p class="mt-2 text-xs text-danger" x-show="needsSize() && !size" x-cloak>{{ __('Please select a size.') }}</p>
                 </div>
 
                 @if ($product->hasStock())
-                    <div class="mt-10 hidden gap-3 md:flex">
+                    <div class="mt-10 flex items-center gap-4">
+                        <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Qty') }}</p>
+                        <div class="flex items-center gap-3 text-sm">
+                            <button type="button" class="text-muted hover:text-accent" aria-label="{{ __('Decrease quantity') }}" @click="quantity = Math.max(1, quantity - 1)">−</button>
+                            <span class="min-w-6 text-center" x-text="quantity"></span>
+                            <button type="button" class="text-muted hover:text-accent" aria-label="{{ __('Increase quantity') }}" @click="quantity = quantity + 1">+</button>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 hidden gap-3 md:flex">
                         <button
                             type="button"
                             class="btn-primary flex-1"
@@ -279,18 +294,19 @@
                     </div>
                     <div class="h-20 md:hidden" aria-hidden="true"></div>
                 @else
-                    <form method="POST" action="{{ route('stock-alerts.store', $product) }}" class="mt-10 space-y-4">
+                    <form method="POST" action="{{ route('stock-alerts.store', $product) }}" class="relative mt-10 space-y-4">
                         @csrf
-                        <p class="text-sm text-accent">{{ __('Currently out of stock.') }}</p>
+                        <x-honeypot id="stock-alert" />
+                        <p class="text-sm text-danger">{{ __('Out of stock') }}</p>
                         <div>
                             <input type="email" name="email" placeholder="{{ __('Email for restock alert') }}" class="field-box" value="{{ old('email', \Illuminate\Support\Facades\Auth::user()?->email) }}">
-                            @error('email') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
+                            @error('email') <p class="mt-2 text-xs text-danger">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <input type="tel" name="phone" placeholder="01XXXXXXXXX (optional)" class="field-box" value="{{ old('phone') }}">
-                            @error('phone') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
+                            @error('phone') <p class="mt-2 text-xs text-danger">{{ $message }}</p> @enderror
                         </div>
-                        @error('contact') <p class="text-xs text-accent">{{ $message }}</p> @enderror
+                        @error('contact') <p class="text-xs text-danger">{{ $message }}</p> @enderror
                         <button type="submit" class="btn-primary">{{ __('Notify me') }}</button>
                     </form>
                 @endif

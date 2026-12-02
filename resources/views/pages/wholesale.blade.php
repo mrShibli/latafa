@@ -37,8 +37,9 @@
             </p>
         </div>
 
-        <form method="POST" action="{{ route('wholesale.submit') }}" class="mt-14 space-y-5">
+        <form method="POST" action="{{ route('wholesale.submit') }}" class="relative mt-14 space-y-5">
             @csrf
+            <x-honeypot id="wholesale" />
             <h2 class="font-display text-2xl tracking-display">{{ __('Wholesale enquiry') }}</h2>
             @if (session('status'))
                 <p class="text-sm text-accent">{{ session('status') }}</p>
@@ -50,7 +51,7 @@
             </div>
             <div>
                 <label class="label-quiet" for="contact">{{ __('Phone or email') }}</label>
-                <input id="contact" name="contact" class="field-box" value="{{ old('contact') }}" required>
+                <input id="contact" name="contact" class="field-box" value="{{ old('contact') }}" placeholder="01XXXXXXXXX / you@example.com" autocomplete="email" required>
                 @error('contact') <p class="mt-2 text-xs text-accent">{{ $message }}</p> @enderror
             </div>
             <div>
@@ -61,4 +62,6 @@
             <button type="submit" class="btn-primary">{{ __('Send enquiry') }}</button>
         </form>
     </section>
+
+    <x-page-blocks :page="$page" />
 @endsection

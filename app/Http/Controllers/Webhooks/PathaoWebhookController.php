@@ -51,18 +51,7 @@ class PathaoWebhookController extends Controller
             'courier_raw' => $payload,
         ];
 
-        $mapped = CourierManager::mapRemoteStatusToLocal('pathao', $remoteStatus);
-        if ($mapped === 'delivered') {
-            $updates['status'] = 'delivered';
-            $updates['delivered_at'] = $order->delivered_at ?? now();
-        } elseif ($mapped === 'returned') {
-            $updates['status'] = 'returned';
-        } elseif ($mapped === 'shipped' && $order->status !== 'delivered') {
-            $updates['status'] = 'shipped';
-            $updates['handed_to_courier_at'] = $order->handed_to_courier_at ?? now();
-        }
-
-        $order->update($updates);
+        CourierManager::applyRemoteStatus($order, 'pathao', $remoteStatus, $updates, 'pathao_webhook');
         ActivityLog::record('order.pathao_webhook', $order, [
             'consignment_id' => $consignmentId,
             'courier_status' => $remoteStatus,
@@ -75,12 +64,13 @@ class PathaoWebhookController extends Controller
     {
         $secret = CourierCredentials::get('pathao.webhook_secret');
         if (! filled($secret)) {
-            return true;
+            return false;
         }
 
-        $provided = $request->header('X-Pathao-Secret')
+        $provided = $request->header('X-PATHAO-Signature')
+            ?? $request->header('X-Pathao-Secret')
             ?? $request->header('X-Webhook-Secret')
-            ?? $request->query('secret');
+            ?? '';
 
         return hash_equals((string) $secret, (string) $provided);
     }

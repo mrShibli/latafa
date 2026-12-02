@@ -177,10 +177,61 @@ class StorefrontCartCheckoutTest extends TestCase
                 'phone' => '01712345678',
                 'district' => 'Dhaka Metro - Gulshan / Banani / Baridhara',
                 'address' => 'House 1, Road 2',
-                'payment_method' => 'cod',
                 'promo_code' => 'NOTREAL',
             ])
             ->assertSessionHasErrors('promo_code');
+    }
+
+    public function test_checkout_places_order_without_payment_method(): void
+    {
+        $product = Product::query()->published()->firstOrFail();
+        $product->update(['track_inventory' => true, 'stock_qty' => 5, 'status' => 'published', 'price_bdt' => 2000]);
+
+        $this->postJson('/cart', [
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'stitching' => 'unstitched',
+        ])->assertOk();
+
+        $response = $this->post(route('checkout.store'), [
+            'customer_name' => 'No Pay User',
+            'phone' => '01712345679',
+            'district' => 'Dhaka Metro - Gulshan / Banani / Baridhara',
+            'address' => 'House 1, Road 2',
+        ]);
+
+        $order = Order::query()->where('phone', '01712345679')->latest('id')->first();
+        $this->assertNotNull($order);
+        $this->assertSame('cod', $order->payment_method);
+        $this->assertSame('unpaid', $order->payment_status);
+        $response->assertRedirect(route('orders.success', $order));
+    }
+
+    public function test_cod_blocked_user_cannot_place_order(): void
+    {
+        $user = User::factory()->create([
+            'cod_blocked' => true,
+            'phone' => '018'.random_int(10000000, 99999999),
+        ]);
+
+        $product = Product::query()->published()->firstOrFail();
+        $product->update(['track_inventory' => true, 'stock_qty' => 5, 'status' => 'published']);
+
+        $this->actingAs($user)->postJson('/cart', [
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'stitching' => 'unstitched',
+        ])->assertOk();
+
+        $this->actingAs($user)
+            ->from(route('checkout.show'))
+            ->post(route('checkout.store'), [
+                'customer_name' => $user->name,
+                'phone' => $user->phone,
+                'district' => 'Dhaka Metro - Gulshan / Banani / Baridhara',
+                'address' => 'House 1, Road 2',
+            ])
+            ->assertSessionHasErrors('cart');
     }
 
     public function test_order_success_requires_session_token(): void
@@ -202,7 +253,11 @@ class StorefrontCartCheckoutTest extends TestCase
         ]);
 
         $this->get(route('orders.success', $order))
-            ->assertRedirect(route('orders.track', ['number' => $order->number, 'phone' => $order->phone]));
+            ->assertRedirect(route('orders.track', ['number' => $order->number]));
+
+        $this->get(route('orders.track', ['number' => $order->number]))
+            ->assertOk()
+            ->assertDontSee($order->phone);
 
         session()->put('order_placed_'.$order->number, true);
 
@@ -238,7 +293,7 @@ class StorefrontCartCheckoutTest extends TestCase
         $this->post(route('orders.track.submit'), [
             'number' => $order->number,
             'phone' => $order->phone,
-        ])->assertOk()->assertSee('Handed to Courier', false);
+        ])->assertOk()->assertSee('Handed to courier', false);
     }
 
     public function test_product_and_checkout_pages_load(): void

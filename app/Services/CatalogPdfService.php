@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Product;
+use App\Support\MediaStorage;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -10,32 +11,56 @@ use Illuminate\Support\Str;
 class CatalogPdfService
 {
     /**
-     * Build a catalog PDF from image paths and store it on the public disk.
+     * Build a catalog PDF from image paths and store it on the media disk.
      *
      * @param  array<int, string>  $imagePaths
      */
     public function buildFromImages(Product $product, array $imagePaths): ?string
     {
         $resolved = [];
+        $temporary = [];
 
-        foreach ($imagePaths as $path) {
-            $absolute = $this->absolutePath((string) $path);
-            if ($absolute && is_file($absolute)) {
-                $resolved[] = $absolute;
+        try {
+            foreach ($imagePaths as $path) {
+                $local = $this->localFile((string) $path);
+                if ($local !== null) {
+                    $resolved[(string) $path] = $local['path'];
+                    if ($local['temporary']) {
+                        $temporary[] = $local['path'];
+                    }
+                }
+            }
+
+            return $resolved === [] ? null : $this->render($product, $resolved);
+        } finally {
+            foreach ($temporary as $file) {
+                @unlink($file);
             }
         }
+    }
 
-        if ($resolved === []) {
-            return null;
+    /**
+     * @param  array<string, string>  $resolved  stored path => local file
+     */
+    protected function render(Product $product, array $resolved): ?string
+    {
+        $relative = $this->generatedPathFor($product, $resolved);
+        $disk = Storage::disk('media');
+
+        if ($disk->exists($relative)) {
+            $this->deletePreviousGenerated($product, $relative);
+
+            return $relative;
         }
 
         $pages = '';
-        foreach ($resolved as $i => $absolute) {
+        $count = count($resolved);
+        foreach (array_values($resolved) as $i => $absolute) {
             $dataUri = $this->toDataUri($absolute);
             if (! $dataUri) {
                 continue;
             }
-            $break = $i < count($resolved) - 1 ? 'page-break-after: always;' : '';
+            $break = $i < $count - 1 ? 'page-break-after: always;' : '';
             $pages .= '<div style="'.$break.' margin:0; padding:0;">'
                 .'<img src="'.$dataUri.'" style="width:100%; height:auto; display:block;">'
                 .'</div>';
@@ -51,11 +76,72 @@ class CatalogPdfService
             img { max-width: 100%; }
         </style></head><body>'.$pages.'</body></html>';
 
-        $relative = 'catalogs/'.$product->sku.'-'.Str::slug($product->name).'-'.now()->format('YmdHis').'.pdf';
-        $pdf = Pdf::loadHTML($html)->setPaper('a4', 'portrait');
-        Storage::disk('public')->put($relative, $pdf->output());
+        $disk->put($relative, Pdf::loadHTML($html)->setPaper('a4', 'portrait')->output());
+
+        $this->deletePreviousGenerated($product, $relative);
 
         return $relative;
+    }
+
+    /**
+     * Same source images always map to the same file, so re-saving a product does not pile up PDFs.
+     *
+     * @param  array<string, string>  $resolved  stored path => local file
+     */
+    public function generatedPathFor(Product $product, array $resolved): string
+    {
+        $fingerprint = collect($resolved)
+            ->map(fn (string $local, string $path): string => $path.'|'.(@filesize($local) ?: 0))
+            ->implode(';');
+
+        return 'catalogs/'.$this->generatedPrefix($product).substr(md5($fingerprint), 0, 10).'.pdf';
+    }
+
+    public function generatedPrefix(Product $product): string
+    {
+        return $product->sku.'-'.Str::slug($product->name).'-';
+    }
+
+    /**
+     * Remove generated catalog PDFs in `catalogs/` that no product references.
+     *
+     * @return list<string> Paths that were (or would be) deleted.
+     */
+    public function pruneOrphans(bool $dryRun = false): array
+    {
+        $disk = Storage::disk('media');
+        $referenced = Product::withTrashed()
+            ->whereNotNull('catalog_pdf')
+            ->pluck('catalog_pdf')
+            ->map(fn (string $path): string => ltrim(preg_replace('#^/?storage/#', '', $path), '/'))
+            ->flip();
+
+        $orphans = collect($disk->files('catalogs'))
+            ->filter(fn (string $path): bool => str_ends_with(strtolower($path), '.pdf') && ! $referenced->has($path))
+            ->values()
+            ->all();
+
+        if (! $dryRun && $orphans !== []) {
+            $disk->delete($orphans);
+        }
+
+        return $orphans;
+    }
+
+    protected function deletePreviousGenerated(Product $product, string $keep): void
+    {
+        $previous = $product->getOriginal('catalog_pdf') ?: $product->catalog_pdf;
+
+        if (! $previous || $previous === $keep) {
+            return;
+        }
+
+        $isGeneratedForThisProduct = str_starts_with($previous, 'catalogs/'.$this->generatedPrefix($product))
+            || str_starts_with($previous, 'catalogs/'.$product->sku.'-');
+
+        if ($isGeneratedForThisProduct) {
+            Storage::disk('media')->delete($previous);
+        }
     }
 
     public function buildFromCover(Product $product): ?string
@@ -68,55 +154,28 @@ class CatalogPdfService
         return $this->buildFromImages($product, [$cover]);
     }
 
-    public function absolutePath(string $path): ?string
+    /**
+     * @return array{path: string, temporary: bool}|null
+     */
+    protected function localFile(string $path): ?array
     {
         $path = trim($path);
-        if ($path === '') {
+        if ($path === '' || str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
             return null;
         }
 
-        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return null;
-        }
-
-        if (str_starts_with($path, '/images/')) {
+        if (str_starts_with($path, '/')) {
             $public = public_path(ltrim($path, '/'));
 
-            return is_file($public) ? $public : null;
+            return is_file($public) ? ['path' => $public, 'temporary' => false] : null;
         }
 
-        if (str_starts_with($path, '/storage/')) {
-            $public = public_path(ltrim($path, '/'));
-
-            return is_file($public) ? $public : null;
-        }
-
-        $storage = Storage::disk('public')->path($path);
-        if (is_file($storage)) {
-            return $storage;
-        }
-
-        $public = public_path(ltrim($path, '/'));
-
-        return is_file($public) ? $public : null;
+        return MediaStorage::localCopy($path);
     }
 
     public function publicUrl(?string $path): ?string
     {
-        if (! $path) {
-            return null;
-        }
-
-        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return $path;
-        }
-
-        // Root-relative paths work on any host (latafa.test / localhost).
-        if (str_starts_with($path, '/')) {
-            return $path;
-        }
-
-        return Storage::disk('public')->url($path);
+        return media_url($path);
     }
 
     protected function toDataUri(string $absolute): ?string

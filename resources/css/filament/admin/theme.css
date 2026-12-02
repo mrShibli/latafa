@@ -1,0 +1,181 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/*
+ * Table footer: "Showing 1-20 of 143" pinned left, per-page select and page buttons together on the right.
+ * Phones: previous | overview | next on one row.
+ */
+.fi-pagination:not(.fi-simple) {
+    @apply flex flex-wrap items-center justify-between gap-3;
+
+    & .fi-pagination-overview {
+        @apply order-2 inline flex-1 text-center text-xs text-gray-600 dark:text-gray-300;
+    }
+
+    & .fi-pagination-previous-btn {
+        @apply order-1;
+    }
+
+    & .fi-pagination-next-btn {
+        @apply order-3;
+    }
+
+    & .fi-pagination-records-per-page-select-ctn {
+        @apply hidden;
+    }
+
+    @container (min-width: 56rem) {
+        & .fi-pagination-overview {
+            @apply order-1 me-auto flex-none text-start text-sm;
+        }
+
+        & .fi-pagination-records-per-page-select-ctn {
+            @apply order-2 flex;
+        }
+
+        & .fi-pagination-items {
+            @apply order-3 flex;
+        }
+    }
+}
+
+/*
+ * Phone and tablet: app-style tab bar, bottom-sheet filters, full-screen dialogs, a Save bar that stays visible,
+ * and 44px touch targets. Below lg the sidebar is a drawer, so the tab bar takes its place.
+ */
+.latafa-bottom-tabs {
+    @apply fixed inset-x-0 bottom-0 z-20 flex border-t border-gray-200 bg-white/95 backdrop-blur lg:hidden dark:border-white/10 dark:bg-gray-900/95;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.latafa-bottom-tab {
+    @apply relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-gray-500 transition-colors dark:text-gray-400;
+
+    &.is-active {
+        @apply text-primary-600 dark:text-primary-400;
+    }
+}
+
+.latafa-bottom-tab-icon {
+    @apply relative;
+
+    & svg {
+        @apply size-6;
+    }
+}
+
+.latafa-bottom-tab-badge {
+    @apply absolute -end-3 -top-1.5 min-w-5 rounded-full bg-danger-600 px-1 text-center text-[10px] leading-5 font-semibold text-white;
+}
+
+@media (width < 64rem) {
+    .fi-body {
+        padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    }
+
+    .fi-sc-actions.fi-sticky .fi-ac {
+        bottom: calc(4rem + env(safe-area-inset-bottom));
+        border-radius: 0;
+    }
+}
+
+@media (width < 40rem) {
+    .fi-ta-filters-dropdown .fi-dropdown-panel {
+        position: fixed !important;
+        inset: auto 0 0 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        max-height: 85dvh;
+        overflow-y: auto;
+        transform: none !important;
+        border-radius: 1rem 1rem 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+        z-index: 40;
+    }
+
+    .fi-modal:not(.fi-modal-slide-over) {
+        & > .fi-modal-window-ctn {
+            padding: 0 !important;
+        }
+
+        & > .fi-modal-window-ctn > .fi-modal-window {
+            min-height: 100dvh;
+            max-height: none !important;
+            width: 100%;
+            max-width: none !important;
+            border-radius: 0;
+            margin: 0;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+    }
+
+    .fi-header {
+        @apply gap-3;
+    }
+
+    .fi-header .fi-ac {
+        @apply flex-wrap;
+    }
+}
+
+@media (pointer: coarse) {
+    .fi-btn,
+    .fi-dropdown-list-item,
+    .fi-sidebar-item-btn,
+    .fi-tabs-item,
+    .fi-pagination-item-btn {
+        min-height: 44px;
+    }
+
+    .fi-icon-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .fi-input-wrp {
+        min-height: 44px;
+    }
+
+    .fi-input,
+    .fi-select-input,
+    textarea.fi-input {
+        font-size: 16px;
+    }
+
+    .fi-checkbox-input,
+    .fi-radio-input {
+        @apply size-5;
+    }
+}
+
+@media (display-mode: standalone) {
+    .fi-topbar {
+        padding-top: env(safe-area-inset-top);
+    }
+}
+
+/* Stacked table cards on phones: label and value on one line so each record reads as a compact card. */
+@media (width < 40rem) {
+    .fi-ta-table-stacked-on-mobile td.fi-ta-cell:has(> .fi-ta-cell-label) {
+        @apply flex items-start justify-between gap-4 py-1.5;
+
+        & > .fi-ta-cell-label {
+            @apply shrink-0 pt-0.5;
+        }
+
+        & > .fi-ta-cell-content {
+            @apply min-w-0 text-end;
+
+            & .fi-ta-col,
+            & .fi-ta-text {
+                @apply justify-end;
+            }
+        }
+    }
+
+    .fi-ta-table-stacked-on-mobile td.fi-ta-selection-cell + td.fi-ta-cell {
+        @apply pe-12;
+    }
+}

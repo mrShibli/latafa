@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -16,12 +17,15 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $starts_at
  * @property Carbon|null $ends_at
  * @property bool $is_active
+ * @property bool $show_on_checkout
  */
 class Coupon extends Model
 {
+    use LogsActivity;
+
     protected $fillable = [
         'code', 'type', 'value', 'min_subtotal', 'max_uses', 'used_count',
-        'starts_at', 'ends_at', 'is_active',
+        'starts_at', 'ends_at', 'is_active', 'show_on_checkout',
     ];
 
     protected function casts(): array
@@ -30,6 +34,20 @@ class Coupon extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'is_active' => 'boolean',
+            'show_on_checkout' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return array{code: string, type: string, value: int, min_subtotal: int}
+     */
+    public function toCheckoutArray(): array
+    {
+        return [
+            'code' => strtoupper($this->code),
+            'type' => $this->type,
+            'value' => (int) $this->value,
+            'min_subtotal' => (int) $this->min_subtotal,
         ];
     }
 

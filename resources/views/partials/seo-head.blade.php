@@ -1,9 +1,8 @@
 @php
     $favicon = $siteSettings['favicon'] ?? null;
     if (is_string($favicon) && $favicon !== '') {
-        $faviconUrl = str_starts_with($favicon, 'http') || str_starts_with($favicon, '/')
-            ? (str_starts_with($favicon, 'http') ? $favicon : url($favicon))
-            : asset('storage/'.$favicon);
+        $faviconUrl = media_url($favicon);
+        $faviconUrl = str_starts_with($faviconUrl, 'http') ? $faviconUrl : url($faviconUrl);
     } else {
         $faviconUrl = asset('favicon.ico');
     }

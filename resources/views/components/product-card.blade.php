@@ -5,10 +5,12 @@
     $cover = $product->coverUrl() ?: $product->primary_image;
     $hover = $product->mediaUrl($product->hover_image) ?: $product->hover_image;
     $displayName = $product->t('name');
+    $stitching = $product->is_unstitched_available !== false ? 'unstitched' : 'stitched';
+    $size = $product->is_unstitched_available === false ? ($product->enabled_sizes[0] ?? 'M') : null;
 @endphp
 
 <article class="group">
-    <a href="{{ route('products.show', $product) }}" class="block">
+    <a href="{{ localized_route('products.show', $product) }}" class="block">
         <div class="relative aspect-[2/3] overflow-hidden bg-surface">
             <img
                 src="{{ $cover }}"
@@ -41,13 +43,21 @@
     @if ($product->hasStock())
         <button
             type="button"
-            class="mt-3 text-xs uppercase tracking-eyebrow text-ink underline decoration-transparent underline-offset-4 transition-all duration-500 hover:text-accent hover:decoration-accent disabled:opacity-40"
-            @click.prevent="$store.cart.add({ product_id: {{ $product->id }}, name: @js($displayName), sku: @js($product->sku), price: {{ $product->price_bdt }}, quantity: 1, stitching: @js($product->is_unstitched_available !== false ? 'unstitched' : 'stitched'), size: @js($product->is_unstitched_available === false ? ($product->enabled_sizes[0] ?? 'M') : null) })"
-            :disabled="$store.cart.pending"
+            class="mt-3 w-full border border-ink px-4 py-2.5 text-xs uppercase tracking-eyebrow text-ink transition-colors hover:bg-ink hover:text-canvas disabled:opacity-40"
+            data-add-to-bag
+            data-product-id="{{ $product->id }}"
+            data-name="{{ $displayName }}"
+            data-sku="{{ $product->sku }}"
+            data-price="{{ $product->price_bdt }}"
+            data-stitching="{{ $stitching }}"
+            data-size="{{ $size }}"
+            data-image="{{ $cover }}"
         >
             + {{ __('Add to Bag') }}
         </button>
     @else
-        <p class="mt-3 text-xs uppercase tracking-eyebrow text-muted">{{ __('Currently out of stock.') }}</p>
+        <p class="mt-3 box-border w-full overflow-hidden border border-danger/25 px-3 py-2.5 text-center text-[10px] uppercase leading-none tracking-[0.12em] text-danger">
+            <span class="inline-block max-w-full truncate align-middle">{{ __('Out of stock') }}</span>
+        </p>
     @endif
 </article>

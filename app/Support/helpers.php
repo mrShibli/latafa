@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Setting;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 if (! function_exists('localized')) {
     /**
@@ -26,12 +28,67 @@ if (! function_exists('locale_is_bn')) {
     }
 }
 
+if (! function_exists('localized_route')) {
+    function localized_route(string $name, mixed $parameters = [], bool $absolute = true): string
+    {
+        $bnName = str_starts_with($name, 'bn.') ? $name : 'bn.'.$name;
+
+        if (app()->getLocale() === 'bn' && Route::has($bnName)) {
+            return route($bnName, $parameters, $absolute);
+        }
+
+        $enName = str_starts_with($name, 'bn.') ? substr($name, 3) : $name;
+
+        return route($enName, $parameters, $absolute);
+    }
+}
+
 if (! function_exists('switch_locale_url')) {
     function switch_locale_url(string $locale): string
     {
         $locale = in_array($locale, ['bn', 'en'], true) ? $locale : 'bn';
+        $path = trim(request()->path(), '/');
+        $isBnPath = $path === 'bn' || str_starts_with($path, 'bn/');
+        $query = request()->except('lang');
 
-        return url()->current().'?'.http_build_query(array_merge(request()->except('lang'), ['lang' => $locale]));
+        if ($locale === 'bn') {
+            $target = $isBnPath ? '/'.$path : '/bn'.($path === '' ? '' : '/'.$path);
+        } else {
+            $stripped = $isBnPath ? (preg_replace('#^bn(/|$)#', '', $path) ?? '') : $path;
+            $target = '/'.ltrim($stripped, '/');
+            if ($target !== '/') {
+                $target = rtrim($target, '/') ?: '/';
+            }
+        }
+
+        return url($target).($query === [] ? '' : '?'.http_build_query($query));
+    }
+}
+
+if (! function_exists('hreflang_urls')) {
+    /**
+     * @return array{en: string, bn: string}
+     */
+    function hreflang_urls(?string $enUrl = null): array
+    {
+        $current = $enUrl ?? url()->current();
+        $path = parse_url($current, PHP_URL_PATH) ?: '/';
+        $path = '/'.ltrim($path, '/');
+        if ($path !== '/') {
+            $path = rtrim($path, '/') ?: '/';
+        }
+
+        $isBn = $path === '/bn' || str_starts_with($path, '/bn/');
+        $enPath = $isBn ? (preg_replace('#^/bn(/|$)#', '/', $path) ?: '/') : $path;
+        if ($enPath !== '/') {
+            $enPath = rtrim($enPath, '/') ?: '/';
+        }
+        $bnPath = $enPath === '/' ? '/bn' : '/bn'.$enPath;
+
+        return [
+            'en' => url($enPath),
+            'bn' => url($bnPath),
+        ];
     }
 }
 
@@ -52,5 +109,23 @@ if (! function_exists('brand_name')) {
     function brand_name(): string
     {
         return (string) (Setting::getValue('general', 'brand_name', 'Latafa'));
+    }
+}
+
+if (! function_exists('media_url')) {
+    /**
+     * Public URL for an uploaded file path or a bundled site path (/images/...).
+     */
+    function media_url(?string $path): ?string
+    {
+        if (blank($path)) {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/')) {
+            return $path;
+        }
+
+        return Storage::disk('media')->url($path);
     }
 }

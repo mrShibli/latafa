@@ -10,19 +10,35 @@ class SetLocale
 {
     public function handle(Request $request, Closure $next): Response
     {
+        if ($request->is('admin') || $request->is('admin/*')) {
+            return $next($request);
+        }
+
         $available = ['bn', 'en'];
-        $locale = $request->query('lang');
+        $path = trim($request->path(), '/');
+        $isBnPath = $path === 'bn' || str_starts_with($path, 'bn/');
 
-        if (is_string($locale) && in_array($locale, $available, true)) {
-            session(['locale' => $locale]);
+        $queryLocale = $request->query('lang');
+        if (is_string($queryLocale) && in_array($queryLocale, $available, true)) {
+            if ($queryLocale === 'bn' && ! $isBnPath) {
+                $target = '/bn'.($path === '' ? '' : '/'.$path);
+                $query = $request->except('lang');
+
+                return redirect()->to($target.($query === [] ? '' : '?'.http_build_query($query)));
+            }
+
+            if ($queryLocale === 'en' && $isBnPath) {
+                $stripped = preg_replace('#^bn(/|$)#', '', $path) ?? '';
+                $target = '/'.ltrim($stripped, '/');
+                $query = $request->except('lang');
+
+                return redirect()->to(($target === '/' ? '/' : rtrim($target, '/')).($query === [] ? '' : '?'.http_build_query($query)));
+            }
         }
 
-        $resolved = session('locale', config('app.locale', 'bn'));
-        if (! in_array($resolved, $available, true)) {
-            $resolved = 'bn';
-        }
-
-        app()->setLocale($resolved);
+        $locale = $isBnPath ? 'bn' : 'en';
+        session(['locale' => $locale]);
+        app()->setLocale($locale);
 
         return $next($request);
     }

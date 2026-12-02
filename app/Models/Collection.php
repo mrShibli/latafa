@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use App\Support\Concerns\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Collection extends Model
 {
     use HasLocalizedAttributes;
+    use LogsActivity;
 
     protected $fillable = [
         'name', 'name_bn', 'slug', 'description', 'description_bn', 'hero_image', 'is_published',
@@ -37,5 +39,10 @@ class Collection extends Model
         return $this->belongsToMany(Product::class)
             ->withPivot('sort_order')
             ->orderByPivot('sort_order');
+    }
+
+    public function activityModule(): string
+    {
+        return 'catalog';
     }
 }

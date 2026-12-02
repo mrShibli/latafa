@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Orders\Schemas;
 
 use App\Filament\Resources\Orders\Tables\OrdersTable;
+use App\Models\Coupon;
+use App\Services\Courier\CourierManager;
 use App\Support\BangladeshDistricts;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -28,40 +30,20 @@ class OrderForm
                     Select::make('district')
                         ->options(collect(BangladeshDistricts::all())->flatMap(fn ($items) => $items)->mapWithKeys(fn ($d) => [$d => $d])->all())
                         ->searchable()
-                        ->required(),
+                        ->required()
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(function ($state, callable $set): void {
+                            if (filled($state)) {
+                                $set('shipping_bdt', BangladeshDistricts::shippingFee((string) $state));
+                            }
+                        }),
                     Textarea::make('address')->rows(3)->required()->columnSpanFull(),
                     Textarea::make('delivery_note')->rows(2)->columnSpanFull(),
                 ])
                 ->columns(2),
 
-            Section::make('Fulfilment')
-                ->schema([
-                    Select::make('status')
-                        ->options(OrdersTable::statusOptions())
-                        ->required()
-                        ->default('pending_confirmation'),
-                    TextInput::make('courier_name'),
-                    TextInput::make('courier_tracking_number'),
-                    TextInput::make('courier_tracking_url')->url(),
-                    Textarea::make('staff_notes')->rows(3)->columnSpanFull(),
-                ])
-                ->columns(2)
-                ->collapsed(),
-
-            Section::make('Courier gateway')
-                ->description('Filled automatically when you assign Pathao or Steadfast from the orders table.')
-                ->schema([
-                    TextInput::make('courier_provider')->label('Provider')->disabled()->dehydrated(false),
-                    TextInput::make('consignment_id')->label('Consignment ID')->disabled()->dehydrated(false),
-                    TextInput::make('courier_status')->label('Courier status')->disabled()->dehydrated(false),
-                    TextInput::make('delivery_fee_bdt')->label('Delivery fee')->prefix('BDT')->disabled()->dehydrated(false),
-                ])
-                ->columns(2)
-                ->collapsed()
-                ->visibleOn('edit'),
-
             Section::make('Payment & advance')
-                ->description('Track how much the client paid upfront and what remains due.')
+                ->description('Record method after the confirmation call. Apply a coupon or set a manual discount. Advance paid updates due balance.')
                 ->schema([
                     Select::make('payment_method')->options([
                         'cod' => 'COD',
@@ -75,7 +57,33 @@ class OrderForm
                         'paid' => 'Paid',
                         'refunded' => 'Refunded',
                     ])->default('unpaid')->required(),
-                    TextInput::make('payment_reference'),
+                    TextInput::make('payment_reference')
+                        ->label('Payment reference')
+                        ->helperText('bKash/Nagad TrxID or card note from the call.'),
+                    Select::make('promo_code')
+                        ->label('Apply coupon')
+                        ->searchable()
+                        ->options(fn (): array => Coupon::query()
+                            ->where('is_active', true)
+                            ->orderBy('code')
+                            ->get()
+                            ->mapWithKeys(fn (Coupon $c) => [$c->code => $c->code.' ('.$c->type.' '.$c->value.')'])
+                            ->all())
+                        ->placeholder('Select coupon')
+                        ->live()
+                        ->afterStateUpdated(function ($state, callable $get, callable $set): void {
+                            if (! filled($state)) {
+                                return;
+                            }
+                            $coupon = Coupon::query()->where('code', $state)->first();
+                            $subtotal = (int) $get('subtotal_bdt');
+                            if (! $coupon || ! $coupon->isValidForSubtotal($subtotal)) {
+                                return;
+                            }
+                            $set('discount_bdt', $coupon->discountFor($subtotal));
+                            self::recalcTotal($get, $set);
+                        })
+                        ->helperText('Choosing a coupon recalculates discount from the current subtotal.'),
                     TextInput::make('subtotal_bdt')
                         ->label('Subtotal')
                         ->numeric()
@@ -96,7 +104,8 @@ class OrderForm
                         ->prefix('BDT')
                         ->default(0)
                         ->live(onBlur: true)
-                        ->afterStateUpdated(fn ($state, callable $get, callable $set) => self::recalcTotal($get, $set)),
+                        ->afterStateUpdated(fn ($state, callable $get, callable $set) => self::recalcTotal($get, $set))
+                        ->helperText('Manual override, or filled by coupon above.'),
                     TextInput::make('total_bdt')
                         ->label('Total')
                         ->numeric()
@@ -118,7 +127,7 @@ class OrderForm
                             self::recalcDue($get, $set);
                             self::syncPaymentStatus($get, $set);
                         })
-                        ->helperText('How much the client has already paid against the total.'),
+                        ->helperText('Amount collected on the confirmation call (e.g. 800 of 14,800).'),
                     TextInput::make('due_preview')
                         ->label('Due balance')
                         ->prefix('BDT')
@@ -126,9 +135,42 @@ class OrderForm
                         ->dehydrated(false)
                         ->afterStateHydrated(function (TextInput $component, callable $get): void {
                             $component->state(max(0, (int) $get('total_bdt') - (int) $get('advance_bdt')));
-                        }),
+                        })
+                        ->helperText('Remaining to collect (COD or later payment).'),
                 ])
                 ->columns(2),
+
+            Section::make('Fulfilment')
+                ->schema([
+                    Select::make('status')
+                        ->options(OrdersTable::statusOptions())
+                        ->required()
+                        ->default('pending_confirmation')
+                        ->helperText('Prefer header actions for Confirm → QC → Assign courier. Manual changes are forward-only when saving.'),
+                    Textarea::make('staff_notes')->rows(3)->columnSpanFull(),
+                ])
+                ->columns(2),
+
+            Section::make('Courier / delivery')
+                ->description('Choose Pathao or Steadfast, then use Assign courier in the page header. Tracking fields fill from the API.')
+                ->schema([
+                    Select::make('courier_assign_provider')
+                        ->label('Courier gateway')
+                        ->options(fn (): array => app(CourierManager::class)->assignableOptions())
+                        ->placeholder('Select Pathao or Steadfast')
+                        ->helperText('Couriers enabled under Delivery → Couriers & charges. Then click Assign courier in the header.')
+                        ->dehydrated(false)
+                        ->visible(fn (callable $get): bool => blank($get('consignment_id'))),
+                    TextInput::make('courier_provider')->label('Assigned provider')->disabled()->dehydrated(false),
+                    TextInput::make('consignment_id')->label('Consignment ID')->disabled()->dehydrated(false),
+                    TextInput::make('courier_status')->label('Courier status')->disabled()->dehydrated(false),
+                    TextInput::make('delivery_fee_bdt')->label('Delivery fee')->prefix('BDT')->disabled()->dehydrated(false),
+                    TextInput::make('courier_name')->label('Courier name')->disabled()->dehydrated(false),
+                    TextInput::make('courier_tracking_number')->label('Tracking number')->disabled()->dehydrated(false),
+                    TextInput::make('courier_tracking_url')->label('Tracking URL')->disabled()->dehydrated(false)->columnSpanFull(),
+                ])
+                ->columns(2)
+                ->visibleOn('edit'),
         ]);
     }
 

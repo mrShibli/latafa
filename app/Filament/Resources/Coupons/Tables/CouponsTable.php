@@ -39,6 +39,10 @@ class CouponsTable
                     ->sortable(),
                 IconColumn::make('is_active')
                     ->boolean(),
+                IconColumn::make('show_on_checkout')
+                    ->label('Public')
+                    ->boolean()
+                    ->tooltip('Suggested on the checkout page'),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

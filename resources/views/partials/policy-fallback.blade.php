@@ -4,8 +4,8 @@
         <p class="mt-4 text-muted">Dhaka Metro delivery is <strong class="text-ink font-medium">BDT 80</strong>. Nationwide delivery outside Dhaka Metro is <strong class="text-ink font-medium">BDT 150</strong>.</p>
     </section>
     <section id="cod">
-        <h2 class="font-display text-2xl tracking-display">Cash on Delivery</h2>
-        <p class="mt-4 text-muted">COD is available across Bangladesh. Orders may be confirmed by call/SMS before dispatch.</p>
+        <h2 class="font-display text-2xl tracking-display">Payment & confirmation</h2>
+        <p class="mt-4 text-muted">Orders are confirmed by phone. Any advance payment and remaining balance (including COD) are arranged during that call before packing and dispatch.</p>
     </section>
     <section id="open-box">
         <h2 class="font-display text-2xl tracking-display">Open-Box Inspection</h2>

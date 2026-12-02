@@ -25,6 +25,10 @@ class CouponForm
             DateTimePicker::make('starts_at'),
             DateTimePicker::make('ends_at'),
             Toggle::make('is_active')->default(true),
+            Toggle::make('show_on_checkout')
+                ->label('Show on checkout')
+                ->default(false)
+                ->helperText('When on, this code is suggested to every shopper on the checkout page. Leave off for private codes (influencers, VIP, staff).'),
         ]);
     }
 }

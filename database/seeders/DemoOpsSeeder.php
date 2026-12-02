@@ -242,11 +242,11 @@ class DemoOpsSeeder extends Seeder
             $oos->update(['stock_qty' => 0, 'in_stock' => false, 'track_inventory' => true]);
             StockAlert::query()->updateOrCreate(
                 ['product_id' => $oos->getKey(), 'email' => 'ayesha@example.com'],
-                ['phone' => '01711112222', 'notified' => false]
+                ['name' => 'Ayesha Rahman', 'phone' => '01711112222', 'notified' => false]
             );
             StockAlert::query()->updateOrCreate(
                 ['product_id' => $oos->getKey(), 'email' => 'nusrat@example.com'],
-                ['phone' => '01822223333', 'notified' => false]
+                ['name' => 'Nusrat Jahan', 'phone' => '01822223333', 'notified' => false, 'locale' => 'en']
             );
         }
     }
@@ -417,6 +417,10 @@ class DemoOpsSeeder extends Seeder
         ContactMessage::query()->updateOrCreate(
             ['contact' => '01933334444', 'message' => 'Do you stitch gharara with custom length?'],
             ['name' => 'Farhana Islam', 'status' => 'closed']
+        );
+        ContactMessage::query()->updateOrCreate(
+            ['contact' => 'buyer@boutique.example', 'message' => 'We run a boutique in Chattogram and want 40 pieces of lawn per month.'],
+            ['name' => 'Sadia Boutique', 'type' => ContactMessage::TYPE_WHOLESALE, 'status' => 'new']
         );
     }
 

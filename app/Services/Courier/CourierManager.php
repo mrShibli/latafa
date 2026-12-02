@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Services\Courier\Contracts\CourierGateway;
 use App\Services\Courier\DTOs\ConsignmentResult;
 use App\Services\Courier\DTOs\StatusResult;
+use App\Services\OrderStatusService;
 use InvalidArgumentException;
 
 class CourierManager
@@ -105,6 +106,7 @@ class CourierManager
             'courier_status' => $result->status,
             'delivery_fee_bdt' => $result->deliveryFeeBdt,
             'courier_raw' => $result->raw,
+            'courier_synced_at' => now(),
             'courier_name' => $gateway->label(),
             'courier_tracking_number' => $result->trackingNumber,
             'courier_tracking_url' => $result->trackingUrl,
@@ -145,24 +147,33 @@ class CourierManager
             $updates['courier_tracking_url'] = $result->trackingUrl;
         }
 
-        $mapped = self::mapRemoteStatusToLocal($order->courier_provider, (string) ($result->status ?? ''));
-        if ($mapped === 'delivered') {
-            $updates['status'] = 'delivered';
-            $updates['delivered_at'] = $order->delivered_at ?? now();
-        } elseif ($mapped === 'returned') {
-            $updates['status'] = 'returned';
-        } elseif ($mapped === 'shipped' && $order->status !== 'delivered') {
-            $updates['status'] = 'shipped';
-            $updates['handed_to_courier_at'] = $order->handed_to_courier_at ?? now();
-        }
-
-        $order->update($updates);
+        self::applyRemoteStatus($order, (string) $order->courier_provider, (string) ($result->status ?? ''), $updates, 'courier_refresh');
         ActivityLog::record('order.courier_status_refreshed', $order, [
             'provider' => $order->courier_provider,
             'courier_status' => $result->status,
         ]);
 
         return $result;
+    }
+
+    /**
+     * Saves courier fields and moves the order forward when the courier status maps to a local one.
+     * Returned parcels change no stock here; staff restock them with "Receive return".
+     *
+     * @param  array<string, mixed>  $courierUpdates
+     */
+    public static function applyRemoteStatus(Order $order, string $provider, string $remoteStatus, array $courierUpdates, string $source): void
+    {
+        $courierUpdates['courier_synced_at'] = now();
+        $mapped = self::mapRemoteStatusToLocal($provider, $remoteStatus);
+
+        if ($mapped === null || $mapped === $order->status || ! OrderStatusService::canTransition($order, $mapped)) {
+            $order->update($courierUpdates);
+
+            return;
+        }
+
+        app(OrderStatusService::class)->transition($order, $mapped, $courierUpdates, $source);
     }
 
     public static function mapRemoteStatusToLocal(string $provider, string $remote): ?string

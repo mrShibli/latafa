@@ -44,9 +44,22 @@ class BangladeshDistricts
         return in_array($district, self::DHAKA_METRO, true);
     }
 
-    public static function shippingFee(string $district): int
+    /**
+     * Order subtotal (BDT) at or above which delivery is free; 0 turns the offer off.
+     */
+    public static function freeDeliveryThreshold(): int
+    {
+        return max(0, (int) (Setting::group('checkout')['free_delivery_over'] ?? 0));
+    }
+
+    public static function shippingFee(string $district, ?int $subtotal = null): int
     {
         $checkout = Setting::group('checkout');
+        $freeOver = self::freeDeliveryThreshold();
+
+        if ($subtotal !== null && $freeOver > 0 && $subtotal >= $freeOver) {
+            return 0;
+        }
 
         return self::isDhakaMetro($district)
             ? (int) ($checkout['dhaka_fee'] ?? 80)

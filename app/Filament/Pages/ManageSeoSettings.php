@@ -1,0 +1,188 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Filament\Resources\Redirects\RedirectResource;
+use App\Http\Controllers\SeoController;
+use App\Models\NotFoundHit;
+use App\Models\Setting;
+use App\Support\ImageUploadHints;
+use App\Support\StaffAccess;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\HtmlString;
+
+/**
+ * @property-read Schema $form
+ */
+class ManageSeoSettings extends Page
+{
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMagnifyingGlass;
+
+    protected static ?string $navigationLabel = 'SEO';
+
+    protected static ?string $title = 'SEO settings';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Marketing & SEO';
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $slug = 'marketing/seo';
+
+    /** @var array<string, mixed>|null */
+    public ?array $data = [];
+
+    public static function canAccess(): bool
+    {
+        return StaffAccess::canManageSystem() || StaffAccess::canManageContent();
+    }
+
+    public function mount(): void
+    {
+        $this->form->fill($this->currentValues());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function currentValues(): array
+    {
+        $seo = Setting::group('seo');
+
+        return [
+            'default_og' => $seo['default_og'] ?? null,
+            'google_site_verification' => $seo['google_site_verification'] ?? '',
+            'bing_site_verification' => $seo['bing_site_verification'] ?? '',
+            'head_scripts' => $seo['head_scripts'] ?? '',
+            'body_scripts' => $seo['body_scripts'] ?? '',
+            'robots' => $seo['robots'] ?? SeoController::defaultRobots(),
+        ];
+    }
+
+    public function defaultForm(Schema $schema): Schema
+    {
+        return $schema->statePath('data');
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        $notFound = NotFoundHit::query()->orderByDesc('hits')->limit(8)->get()
+            ->map(fn (NotFoundHit $hit): string => e($hit->path).' <span class="text-gray-500">('.$hit->hits.')</span>')
+            ->implode('<br>');
+
+        return $schema->components([
+            Section::make('SEO hub')
+                ->description('Shortcuts to the other Marketing & SEO tools.')
+                ->schema([
+                    Placeholder::make('hub_links')
+                        ->hiddenLabel()
+                        ->content(new HtmlString(
+                            '<div class="flex flex-wrap gap-3 text-sm">'
+                            .'<a class="underline" href="'.e(ManageSitemapTools::getUrl()).'">Sitemap tools</a>'
+                            .'<a class="underline" href="'.e(RedirectResource::getUrl()).'">Redirects</a>'
+                            .'<a class="underline" href="'.e(ManageMetaPixel::getUrl()).'">Meta Pixel</a>'
+                            .'<a class="underline" href="'.e(url('/feeds/facebook-catalog.csv')).'" target="_blank" rel="noopener">Facebook catalog feed</a>'
+                            .'<a class="underline" href="'.e(url('/sitemap.xml')).'" target="_blank" rel="noopener">Public sitemap</a>'
+                            .'</div>'
+                        )),
+                    Placeholder::make('not_found_hits')
+                        ->label('Recent 404 paths')
+                        ->content(new HtmlString($notFound !== '' ? $notFound : 'No 404 hits recorded yet.')),
+                ]),
+            Section::make('Search engines')
+                ->schema([
+                    FileUpload::make('default_og')
+                        ->label('Default share image')
+                        ->image()
+                        ->directory('seo')
+                        ->helperText(ImageUploadHints::defaultOpenGraph()),
+                    TextInput::make('google_site_verification')
+                        ->label('Google site verification')
+                        ->helperText('Content value from Google Search Console meta tag.'),
+                    TextInput::make('bing_site_verification')
+                        ->label('Bing site verification')
+                        ->helperText('Content value from Bing Webmaster Tools meta tag.'),
+                ])
+                ->columns(3),
+            Section::make('robots.txt')
+                ->schema([
+                    Textarea::make('robots')
+                        ->hiddenLabel()
+                        ->rows(8)
+                        ->helperText('Served at /robots.txt. Include Disallow rules for private paths and an absolute Sitemap URL.'),
+                ]),
+            Section::make('Extra scripts')
+                ->collapsed()
+                ->schema([
+                    Textarea::make('head_scripts')
+                        ->rows(4)
+                        ->helperText('Scripts injected before </head> — GTM, GA4, or other verification snippets.'),
+                    Textarea::make('body_scripts')
+                        ->rows(4)
+                        ->helperText('Scripts injected before </body> — GTM noscript, chat widgets, etc.'),
+                ]),
+        ]);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('runSeoAudit')
+                ->label('Run SEO audit')
+                ->icon('heroicon-o-clipboard-document-check')
+                ->action(function (): void {
+                    Artisan::call('seo:audit', ['--write' => true]);
+                    Notification::make()
+                        ->title('SEO audit finished')
+                        ->body(Artisan::output())
+                        ->success()
+                        ->send();
+                }),
+        ];
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema->components([
+            Form::make([EmbeddedSchema::make('form')])
+                ->id('form')
+                ->livewireSubmitHandler('save')
+                ->footer([
+                    Actions::make([
+                        Action::make('save')
+                            ->label('Save')
+                            ->submit('save'),
+                    ])->sticky()->key('form-actions'),
+                ]),
+        ]);
+    }
+
+    public function save(): void
+    {
+        $data = $this->form->getState();
+
+        Setting::setMany('seo', [
+            'default_og' => $data['default_og'] ?? null,
+            'google_site_verification' => $data['google_site_verification'] ?? '',
+            'bing_site_verification' => $data['bing_site_verification'] ?? '',
+            'head_scripts' => $data['head_scripts'] ?? '',
+            'body_scripts' => $data['body_scripts'] ?? '',
+            'robots' => $data['robots'] ?? '',
+        ]);
+
+        Notification::make()->title('SEO settings saved')->success()->send();
+    }
+}

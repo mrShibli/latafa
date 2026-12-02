@@ -2,7 +2,8 @@
 
 @php
     /** @var string $q */
-    /** @var \Illuminate\Support\Collection<int, \App\Models\Product>|\Illuminate\Contracts\Pagination\LengthAwarePaginator $products */
+    /** @var bool $isSearching */
+    /** @var \Illuminate\Contracts\Pagination\LengthAwarePaginator|null $products */
     /** @var array<int, string> $fabrics */
 @endphp
 
@@ -11,6 +12,7 @@
         title="{{ $q !== '' ? 'Search: '.$q : 'Search' }}"
         description="{{ locale_is_bn() ? 'লাতাফার এথনিক ও ফেস্টিভ কালেকশন সার্চ করুন।' : 'Search Latafa ethnic and festive collections.' }}"
         :canonical="route('search', array_filter(['q' => $q]))"
+        robots="noindex,follow"
     />
 @endpush
 
@@ -29,7 +31,7 @@
                         type="search"
                         value="{{ $q }}"
                         autofocus
-                        placeholder="Chiffon, lawn, festive…"
+                        placeholder="{{ __('Chiffon, lawn, SKU, শাড়ি…') }}"
                         class="w-full border-0 border-b border-ink/15 bg-transparent py-4 font-display text-3xl tracking-display text-ink outline-none placeholder:text-muted/50 focus:border-accent md:text-4xl"
                     >
                     <button type="submit" class="shrink-0 pb-4 text-xs uppercase tracking-eyebrow text-accent">
@@ -40,32 +42,33 @@
 
             <div class="mt-8 flex flex-wrap items-end justify-between gap-4">
                 <p class="text-sm text-muted">
-                    @if ($q === '')
-                        Start typing to explore the edit.
+                    @if (! $isSearching)
+                        {{ __('Search by name, fabric, SKU or category, in English or Bangla.') }}
                     @else
-                        Showing <span class="text-ink">{{ $products->count() }}</span> {{ Str::plural('result', $products->count()) }} for
-                        <span class="font-display text-xl text-ink">“{{ $q }}”</span>
+                        {{ trans_choice(':count piece found|:count pieces found', $products->total(), ['count' => $products->total()]) }}
+                        @if ($q !== '')
+                            {{ __('for') }} <span class="font-display text-xl text-ink">“{{ $q }}”</span>
+                        @endif
                     @endif
                 </p>
 
-                @if ($q !== '')
-                    <x-filter-drawer
-                        :action="route('search')"
-                        :fabrics="$fabrics"
-                        :filters="$filters"
-                        :preserve="['q' => $q]"
-                    />
-                @endif
+                <x-filter-drawer
+                    :action="route('search')"
+                    :fabrics="$fabrics"
+                    :filters="$filters"
+                    :preserve="array_filter(['q' => $q])"
+                />
             </div>
         </div>
     </section>
 
     <section class="mx-auto max-w-7xl px-5 py-16 md:px-10 md:py-20">
-        @if ($q !== '' && $products->isNotEmpty())
+        @if ($isSearching && $products->isNotEmpty())
             @include('partials.product-grid', ['products' => $products])
-        @elseif ($q !== '')
+            {{ $products->onEachSide(1)->links('partials.storefront-pagination') }}
+        @elseif ($isSearching)
             <div class="text-center">
-                <p class="font-display text-3xl tracking-display">{{ __('No pieces matched') }} “{{ $q }}”</p>
+                <p class="font-display text-3xl tracking-display">{{ $q !== '' ? __('No pieces matched').' “'.$q.'”' : __('No pieces match these filters') }}</p>
                 <p class="mx-auto mt-4 max-w-md text-sm text-muted">
                     Try another fabric, silhouette, or browse our best sellers below.
                 </p>
@@ -84,12 +87,12 @@
 @endsection
 
 @push('scripts')
-@if (! empty($q))
+@if (! empty($q) && $products)
 <script>
     if (typeof window.latafaTrack === 'function') {
         window.latafaTrack('Search', {
             search_string: @json($q),
-            content_ids: @json(($products ?? collect())->pluck('sku')->take(10)->values())
+            content_ids: @json($products->getCollection()->pluck('sku')->take(10)->values())
         }@if(!empty($searchEventId)), @json($searchEventId)@endif);
     }
 </script>

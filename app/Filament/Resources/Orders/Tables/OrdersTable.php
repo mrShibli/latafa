@@ -2,22 +2,13 @@
 
 namespace App\Filament\Resources\Orders\Tables;
 
-use App\Models\ActivityLog;
+use App\Filament\Resources\Customers\Tables\CustomersTable;
+use App\Filament\Resources\Orders\Support\OrderWorkflowActions;
 use App\Models\Order;
-use App\Models\Product;
-use App\Models\ReturnRequest;
-use App\Services\Courier\CourierManager;
-use App\Services\OrderNotifier;
 use App\Support\BangladeshDistricts;
-use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
-use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
@@ -165,251 +156,27 @@ class OrdersTable
                                 fn (Builder $inner, $date): Builder => $inner->whereDate('created_at', '<=', $date)
                             );
                     }),
+                Filter::make('has_waiting_stock_alert')
+                    ->label('Customer has a waiting stock alert')
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query->whereExists(CustomersTable::openAlertsFor('orders')->toBase())),
             ], layout: FiltersLayout::AboveContentCollapsible)
             ->filtersFormColumns(3)
             ->persistFiltersInSession()
             ->persistColumnSearchesInSession()
             ->recordActions([
-                EditAction::make(),
-                Action::make('markPaid')
-                    ->label('Mark paid')
-                    ->icon('heroicon-o-banknotes')
-                    ->color('success')
-                    ->form([
-                        TextInput::make('payment_reference')->label('Reference'),
-                    ])
-                    ->action(function (Order $record, array $data) {
-                        $record->update([
-                            'payment_status' => 'paid',
-                            'advance_bdt' => max((int) $record->advance_bdt, (int) $record->total_bdt),
-                            'payment_reference' => $data['payment_reference'] ?? $record->payment_reference,
-                        ]);
-                        ActivityLog::record('order.marked_paid', $record);
-                    }),
-                Action::make('assignCourier')
-                    ->label('Assign courier')
-                    ->icon('heroicon-o-truck')
-                    ->color('warning')
-                    ->visible(fn (Order $record): bool => $record->canAssignCourier())
-                    ->form(function (Order $record): array {
-                        $manager = app(CourierManager::class);
-                        $options = $manager->assignableOptions();
-
-                        return [
-                            Select::make('provider')
-                                ->label('Courier gateway')
-                                ->options($options)
-                                ->required()
-                                ->default($manager->defaultProvider())
-                                ->helperText($options === []
-                                    ? 'Enable Pathao or Steadfast under Delivery Gateways first.'
-                                    : 'COD to collect: BDT '.number_format($record->dueBalance())),
-                            TextInput::make('amount_to_collect')
-                                ->label('Amount to collect (COD)')
-                                ->numeric()
-                                ->minValue(0)
-                                ->default($record->dueBalance())
-                                ->required(),
-                            TextInput::make('item_weight')
-                                ->label('Weight (kg, Pathao)')
-                                ->numeric()
-                                ->minValue(0.5)
-                                ->maxValue(10)
-                                ->step(0.1)
-                                ->default(0.5),
-                            Textarea::make('note')
-                                ->label('Rider note')
-                                ->rows(2)
-                                ->default($record->delivery_note),
-                        ];
-                    })
-                    ->action(function (Order $record, array $data): void {
-                        $options = app(CourierManager::class)->assignableOptions();
-                        if ($options === []) {
-                            Notification::make()
-                                ->title('No courier enabled')
-                                ->body('Configure Delivery Gateways first.')
-                                ->danger()
-                                ->send();
-
-                            return;
-                        }
-
-                        $result = app(CourierManager::class)->assign($record, (string) $data['provider'], [
-                            'amount_to_collect' => (int) $data['amount_to_collect'],
-                            'cod_amount' => (int) $data['amount_to_collect'],
-                            'item_weight' => (float) ($data['item_weight'] ?? 0.5),
-                            'note' => $data['note'] ?? null,
-                        ]);
-
-                        Notification::make()
-                            ->title($result->ok ? 'Assigned to courier' : 'Courier assignment failed')
-                            ->body($result->message.($result->consignmentId ? ' #'.$result->consignmentId : ''))
-                            ->{$result->ok ? 'success' : 'danger'}()
-                            ->send();
-                    }),
-                Action::make('refreshCourierStatus')
-                    ->label('Refresh courier')
-                    ->icon('heroicon-o-arrow-path-rounded-square')
-                    ->visible(fn (Order $record): bool => $record->hasCourierConsignment())
-                    ->action(function (Order $record): void {
-                        $result = app(CourierManager::class)->refreshStatus($record);
-                        Notification::make()
-                            ->title($result->ok ? 'Courier status updated' : 'Refresh failed')
-                            ->body($result->ok
-                                ? ('Status: '.($result->status ?? 'unknown'))
-                                : $result->message)
-                            ->{$result->ok ? 'success' : 'danger'}()
-                            ->send();
-                    }),
-                Action::make('advanceStatus')
-                    ->label('Status')
-                    ->icon('heroicon-o-arrow-path')
-                    ->form([
-                        Select::make('status')->options(self::statusOptions())->required(),
-                        TextInput::make('courier_name'),
-                        TextInput::make('courier_tracking_number'),
-                        TextInput::make('courier_tracking_url')->url(),
-                    ])
-                    ->fillForm(fn (Order $record) => [
-                        'status' => $record->status,
-                        'courier_name' => $record->courier_name,
-                        'courier_tracking_number' => $record->courier_tracking_number,
-                        'courier_tracking_url' => $record->courier_tracking_url,
-                    ])
-                    ->action(function (Order $record, array $data) {
-                        $updates = [
-                            'status' => $data['status'],
-                            'courier_name' => $data['courier_name'] ?? $record->courier_name,
-                            'courier_tracking_number' => $data['courier_tracking_number'] ?? $record->courier_tracking_number,
-                            'courier_tracking_url' => $data['courier_tracking_url'] ?? $record->courier_tracking_url,
-                        ];
-
-                        if ($data['status'] === 'quality_checked' && ! $record->quality_checked_at) {
-                            $updates['quality_checked_at'] = now();
-                        }
-                        if ($data['status'] === 'shipped') {
-                            $updates['handed_to_courier_at'] = $record->handed_to_courier_at ?? now();
-                        }
-                        if ($data['status'] === 'delivered') {
-                            $updates['delivered_at'] = $record->delivered_at ?? now();
-                        }
-                        if ($data['status'] === 'cancelled' && $record->status !== 'cancelled') {
-                            foreach ($record->items as $item) {
-                                if ($item->product_id) {
-                                    Product::query()->find($item->product_id)?->adjustStock(
-                                        $item->quantity,
-                                        'cancel_restore',
-                                        'Order cancelled',
-                                        $record->id
-                                    );
-                                }
-                            }
-                        }
-
-                        $record->update($updates);
-                        ActivityLog::record('order.status', $record, $updates);
-                    }),
-                ActionGroup::make([
-                    Action::make('recordAdvance')
-                        ->label('Record advance')
-                        ->icon('heroicon-o-banknotes')
-                        ->form([
-                            TextInput::make('advance_bdt')
-                                ->label('Advance paid (BDT)')
-                                ->numeric()
-                                ->required()
-                                ->minValue(0)
-                                ->default(fn (Order $record) => $record->advance_bdt),
-                            TextInput::make('payment_reference')->label('Reference'),
-                        ])
-                        ->action(function (Order $record, array $data) {
-                            $record->advance_bdt = (int) $data['advance_bdt'];
-                            if (! empty($data['payment_reference'])) {
-                                $record->payment_reference = $data['payment_reference'];
-                            }
-                            $record->syncPaymentStatusFromAdvance();
-                            $record->save();
-                            ActivityLog::record('order.advance_recorded', $record, $data);
-                        }),
-                    Action::make('createReturn')
-                        ->label('Return')
-                        ->form([
-                            Select::make('type')->options(['return' => 'Return', 'exchange' => 'Exchange'])->default('return'),
-                            Textarea::make('reason'),
-                        ])
-                        ->action(function (Order $record, array $data) {
-                            ReturnRequest::query()->create([
-                                'order_id' => $record->id,
-                                'type' => $data['type'],
-                                'reason' => $data['reason'] ?? null,
-                                'status' => 'pending',
-                            ]);
-                        }),
-                    Action::make('approveReturn')
-                        ->label('Approve return')
-                        ->visible(fn (Order $record) => $record->returnRequests()->where('status', 'pending')->exists())
-                        ->requiresConfirmation()
-                        ->action(function (Order $record) {
-                            $pending = $record->returnRequests()->where('status', 'pending')->get();
-                            foreach ($pending as $ret) {
-                                $ret->update(['status' => 'approved', 'admin_notes' => 'Approved via admin']);
-                            }
-                            foreach ($record->items as $item) {
-                                if ($item->product_id) {
-                                    Product::query()->find($item->product_id)?->adjustStock(
-                                        $item->quantity,
-                                        'return_restore',
-                                        'Return approved',
-                                        $record->id
-                                    );
-                                }
-                            }
-                            $record->update(['status' => 'returned', 'payment_status' => 'refunded']);
-                            ActivityLog::record('order.return_approved', $record);
-                        }),
-                    Action::make('invoice')
-                        ->label('Invoice')
-                        ->action(function (Order $record) {
-                            $record->load('items');
-
-                            return response()->streamDownload(
-                                fn () => print view('admin.orders.invoice', ['order' => $record])->render(),
-                                $record->number.'-invoice.html'
-                            );
-                        }),
-                    Action::make('packingSlip')
-                        ->label('Packing slip')
-                        ->action(function (Order $record) {
-                            $record->load('items');
-
-                            return response()->streamDownload(
-                                fn () => print view('admin.orders.packing-slip', ['order' => $record])->render(),
-                                $record->number.'-packing-slip.html'
-                            );
-                        }),
-                    Action::make('resendNotification')
-                        ->label('Resend notification')
-                        ->form([
-                            Select::make('template')->options([
-                                'notify_order_placed' => 'Order placed',
-                                'notify_shipped' => 'Shipped',
-                                'notify_delivered' => 'Delivered',
-                                'notify_cancelled' => 'Cancelled',
-                            ])->default('notify_order_placed')->required(),
-                        ])
-                        ->action(function (Order $record, array $data) {
-                            OrderNotifier::send($record, $data['template']);
-                            ActivityLog::record('order.notification_resent', $record, $data);
-                        }),
-                ])
-                    ->label('More')
-                    ->icon('heroicon-m-ellipsis-vertical')
-                    ->button()
-                    ->outlined(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Edit order'),
+                ...OrderWorkflowActions::nextStepActions(),
+                OrderWorkflowActions::moreActionGroup(),
             ])
             ->toolbarActions([
-                BulkActionGroup::make([]),
+                BulkActionGroup::make([
+                    OrderWorkflowActions::bulkAssignCourierAction(),
+                    OrderWorkflowActions::bulkPackingSlipsAction(),
+                    OrderWorkflowActions::bulkSettleCodAction(),
+                ]),
             ]);
     }
 

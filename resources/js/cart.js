@@ -40,7 +40,7 @@ function showCartToast(message, isError = true) {
         el = document.createElement('div');
         el.id = 'latafa-cart-toast';
         el.setAttribute('role', 'status');
-        el.className = 'fixed bottom-6 left-1/2 z-[60] max-w-sm -translate-x-1/2 px-5 py-3 text-center text-xs uppercase tracking-eyebrow shadow-lg transition-opacity duration-300';
+        el.className = 'fixed bottom-6 left-1/2 z-[110] max-w-sm -translate-x-1/2 px-5 py-3 text-center text-xs uppercase tracking-eyebrow shadow-lg transition-opacity duration-300';
         document.body.appendChild(el);
     }
 
@@ -55,39 +55,64 @@ function showCartToast(message, isError = true) {
     }, 3200);
 }
 
+function lockBodyScroll(locked) {
+    document.body.classList.toggle('overflow-hidden', Boolean(locked));
+}
+
 export function createCartStore(initialItems = []) {
     return {
         open: false,
-        items: initialItems,
+        items: Array.isArray(initialItems) ? initialItems : [],
         pending: false,
         lastError: null,
 
         get count() {
-            return this.items.reduce((sum, item) => sum + item.quantity, 0);
+            return this.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
         },
 
         get subtotal() {
-            return this.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+            return this.items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
         },
 
         toggle() {
-            this.open = !this.open;
+            if (this.open) {
+                this.hide();
+            } else {
+                this.show();
+            }
         },
 
         openOrCheckout() {
-            if (this.count > 0) {
-                window.location.href = '/checkout';
-                return;
-            }
-            this.open = true;
+            this.show();
         },
 
         show() {
             this.open = true;
+            lockBodyScroll(true);
+            if (typeof window.latafaOpenCart === 'function') {
+                // Prefer DOM sync path when available.
+                const drawer = document.getElementById('latafa-cart-drawer');
+                if (drawer) {
+                    drawer.hidden = false;
+                    drawer.classList.add('is-open');
+                    drawer.setAttribute('aria-hidden', 'false');
+                }
+            }
         },
 
         hide() {
             this.open = false;
+            lockBodyScroll(false);
+            const drawer = document.getElementById('latafa-cart-drawer');
+            if (drawer) {
+                drawer.classList.remove('is-open');
+                drawer.hidden = true;
+                drawer.setAttribute('aria-hidden', 'true');
+            }
+        },
+
+        goCheckout() {
+            window.location.href = '/checkout';
         },
 
         async add(payload, { openDrawer = true } = {}) {
@@ -115,7 +140,11 @@ export function createCartStore(initialItems = []) {
                 const data = await response.json();
                 this.items = data.items;
                 if (openDrawer) {
-                    this.open = true;
+                    if (typeof window.latafaOpenCart === 'function') {
+                        window.latafaOpenCart();
+                    } else {
+                        this.show();
+                    }
                 }
 
                 if (typeof window.latafaTrack === 'function') {
@@ -146,7 +175,7 @@ export function createCartStore(initialItems = []) {
         async buyNow(payload) {
             const ok = await this.add(payload, { openDrawer: false });
             if (ok) {
-                window.location.href = '/checkout';
+                this.goCheckout();
             }
             return ok;
         },

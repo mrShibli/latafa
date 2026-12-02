@@ -17,20 +17,28 @@ class LocaleAndWholesaleTest extends TestCase
         $this->seed();
     }
 
-    public function test_default_locale_is_bangla_and_switch_persists(): void
+    public function test_unprefixed_urls_are_english_and_bn_prefix_is_bangla(): void
     {
         $this->get(route('home'))
-            ->assertOk()
-            ->assertSee('বাং', false);
-
-        $this->get(route('home', ['lang' => 'en']))
             ->assertOk()
             ->assertSessionHas('locale', 'en');
 
         $this->assertSame('en', app()->getLocale());
 
-        $this->get(route('home', ['lang' => 'bn']))
+        $this->get(route('bn.home'))
+            ->assertOk()
             ->assertSessionHas('locale', 'bn');
+
+        $this->assertSame('bn', app()->getLocale());
+    }
+
+    public function test_legacy_lang_query_redirects_to_prefixed_urls(): void
+    {
+        $this->get(route('home', ['lang' => 'bn']))
+            ->assertRedirect('/bn');
+
+        $this->get(route('bn.home', ['lang' => 'en']))
+            ->assertRedirect('/');
     }
 
     public function test_product_falls_back_to_english_name_when_bn_empty(): void
@@ -43,8 +51,7 @@ class LocaleAndWholesaleTest extends TestCase
             'name_bn' => null,
         ]);
 
-        $this->withSession(['locale' => 'bn'])
-            ->get(route('products.show', $product))
+        $this->get(route('bn.products.show', $product))
             ->assertOk()
             ->assertSee('English Only Piece', false);
     }
@@ -59,8 +66,7 @@ class LocaleAndWholesaleTest extends TestCase
             'name_bn' => 'বাংলা নাম',
         ]);
 
-        $this->withSession(['locale' => 'bn'])
-            ->get(route('products.show', $product))
+        $this->get(route('bn.products.show', $product))
             ->assertOk()
             ->assertSee('বাংলা নাম', false)
             ->assertDontSee('>English Name<', false);
@@ -84,7 +90,7 @@ class LocaleAndWholesaleTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee(route('wholesale'), false);
+            ->assertSee('href="/wholesale"', false);
     }
 
     public function test_home_uses_latafa_brand_spelling(): void

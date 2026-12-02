@@ -241,56 +241,81 @@ class SitemapBuilder
         ];
 
         if ($options['include_static'] ?? true) {
-            $groups['static'] = [
-                $this->entry(url('/'), '1.0'),
-                $this->entry(url('/about'), '0.6'),
-                $this->entry(url('/contact'), '0.6'),
-                $this->entry(url('/size-guide'), '0.6'),
-                $this->entry(url('/faq'), '0.5'),
-            ];
+            $groups['static'] = $this->localizedEntries([
+                ['/', '1.0'],
+                ['/about', '0.6'],
+                ['/contact', '0.6'],
+                ['/size-guide', '0.6'],
+                ['/faq', '0.5'],
+                ['/wholesale', '0.5'],
+            ]);
         }
 
         if ($options['include_categories'] ?? true) {
             foreach (Category::query()->active()->get() as $category) {
-                $groups['categories'][] = $this->entry(
-                    route('collections.show', $category),
-                    '0.8',
-                    $category->updated_at
+                $groups['categories'] = array_merge(
+                    $groups['categories'],
+                    $this->localizedRouteEntries('collections.show', $category, '0.8', $category->updated_at)
                 );
             }
         }
 
         if ($options['include_products'] ?? true) {
             foreach (Product::query()->published()->get() as $product) {
-                $groups['products'][] = $this->entry(
-                    route('products.show', $product),
-                    '0.7',
-                    $product->updated_at
+                $groups['products'] = array_merge(
+                    $groups['products'],
+                    $this->localizedRouteEntries('products.show', $product, '0.7', $product->updated_at)
                 );
             }
         }
 
         if ($options['include_collections'] ?? true) {
             foreach (Collection::query()->where('is_published', true)->get() as $collection) {
-                $groups['collections'][] = $this->entry(
-                    route('edits.show', $collection),
-                    '0.7',
-                    $collection->updated_at
+                $groups['collections'] = array_merge(
+                    $groups['collections'],
+                    $this->localizedRouteEntries('edits.show', $collection, '0.7', $collection->updated_at)
                 );
             }
         }
 
         if ($options['include_policies'] ?? true) {
             foreach (Page::query()->where('is_published', true)->where('slug', 'like', 'policy-%')->get() as $page) {
-                $groups['policies'][] = $this->entry(
-                    route('policies.show', str_replace('policy-', '', $page->slug)),
-                    '0.4',
-                    $page->updated_at
+                $slug = str_replace('policy-', '', $page->slug);
+                $groups['policies'] = array_merge(
+                    $groups['policies'],
+                    $this->localizedRouteEntries('policies.show', $slug, '0.4', $page->updated_at)
                 );
             }
         }
 
         return $groups;
+    }
+
+    /**
+     * @param  list<array{0: string, 1: string}>  $paths
+     * @return list<array{loc: string, priority: string, lastmod: string|null}>
+     */
+    protected function localizedEntries(array $paths): array
+    {
+        $entries = [];
+        foreach ($paths as [$path, $priority]) {
+            $entries[] = $this->entry(url($path), $priority);
+            $bn = $path === '/' ? '/bn' : '/bn'.$path;
+            $entries[] = $this->entry(url($bn), $priority);
+        }
+
+        return $entries;
+    }
+
+    /**
+     * @return list<array{loc: string, priority: string, lastmod: string|null}>
+     */
+    protected function localizedRouteEntries(string $name, mixed $parameters, string $priority, mixed $lastmod = null): array
+    {
+        return [
+            $this->entry(route($name, $parameters), $priority, $lastmod),
+            $this->entry(route('bn.'.$name, $parameters), $priority, $lastmod),
+        ];
     }
 
     /**

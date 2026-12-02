@@ -5,6 +5,7 @@
         title="Track Order"
         description="Track your Latafa order with order ID and phone number."
         :canonical="route('orders.track')"
+        robots="noindex,nofollow"
     />
 @endpush
 
@@ -26,21 +27,21 @@
                 <label class="label-quiet" for="number">Order ID</label>
                 <input id="number" name="number" type="text" value="{{ old('number', $number ?? request('number')) }}" placeholder="LTF-1048" required class="field-box">
                 @error('number')
-                    <p class="mt-2 text-sm text-accent">{{ $message }}</p>
+                    <p class="mt-2 text-sm text-danger">{{ $message }}</p>
                 @enderror
             </div>
             <div>
                 <label class="label-quiet" for="phone">Phone Number</label>
-                <input id="phone" name="phone" type="tel" value="{{ old('phone', $phone ?? request('phone')) }}" placeholder="01XXXXXXXXX" required class="field-box">
+                <input id="phone" name="phone" type="tel" value="{{ old('phone', $phone) }}" placeholder="01XXXXXXXXX" required class="field-box">
                 @error('phone')
-                    <p class="mt-2 text-sm text-accent">{{ $message }}</p>
+                    <p class="mt-2 text-sm text-danger">{{ $message }}</p>
                 @enderror
             </div>
             <button type="submit" class="btn-primary">Track</button>
         </form>
 
         @if ($error)
-            <p class="mt-8 bg-surface px-5 py-4 text-sm text-muted">{{ $error }}</p>
+            <p class="mt-8 border border-danger/30 bg-danger/5 px-5 py-4 text-sm text-danger">{{ $error }}</p>
         @endif
 
         @if ($order)
@@ -50,29 +51,70 @@
                         <p class="text-xs uppercase tracking-eyebrow text-muted">Order</p>
                         <p class="mt-2 font-display text-3xl">#{{ $order->number }}</p>
                     </div>
-                    <p class="text-sm capitalize text-muted">{{ str_replace('_', ' ', $order->status) }}</p>
+                    <p class="text-sm text-muted">{{ $order->statusLabel() }}</p>
                 </div>
 
-                @php
-                    $steps = [
-                        ['label' => 'Order Placed', 'at' => $order->created_at, 'done' => true],
-                        ['label' => 'Quality Checked & Packed', 'at' => $order->quality_checked_at, 'done' => (bool) $order->quality_checked_at || in_array($order->status, ['shipped', 'delivered'], true)],
-                        ['label' => 'Handed to Courier', 'at' => $order->handed_to_courier_at, 'done' => (bool) $order->handed_to_courier_at || $order->status === 'delivered'],
-                        ['label' => 'Delivered', 'at' => $order->delivered_at, 'done' => (bool) $order->delivered_at || $order->status === 'delivered'],
-                    ];
-                @endphp
+                @if (in_array($order->status, ['cancelled', 'returned'], true))
+                    <p class="mt-8 border border-danger/30 bg-danger/5 px-5 py-4 text-sm text-danger">
+                        This order is {{ strtolower($order->statusLabel()) }}.
+                        @if ($order->status === 'returned')
+                            A return/refund is being processed.
+                        @endif
+                    </p>
+                @else
+                    @php
+                        $status = $order->status;
+                        $steps = [
+                            [
+                                'label' => 'Order placed',
+                                'at' => $order->created_at,
+                                'done' => true,
+                            ],
+                            [
+                                'label' => 'Pending confirmation',
+                                'at' => $status === 'pending_confirmation' ? $order->created_at : ($status !== 'pending_confirmation' ? $order->created_at : null),
+                                'done' => true,
+                            ],
+                            [
+                                'label' => 'Processing',
+                                'at' => in_array($status, ['processing', 'quality_checked', 'shipped', 'delivered'], true) ? ($order->updated_at) : null,
+                                'done' => in_array($status, ['processing', 'quality_checked', 'shipped', 'delivered'], true),
+                            ],
+                            [
+                                'label' => 'Quality checked & packed',
+                                'at' => $order->quality_checked_at,
+                                'done' => (bool) $order->quality_checked_at || in_array($status, ['shipped', 'delivered'], true),
+                            ],
+                            [
+                                'label' => 'Handed to courier',
+                                'at' => $order->handed_to_courier_at,
+                                'done' => (bool) $order->handed_to_courier_at || $status === 'delivered',
+                            ],
+                            [
+                                'label' => 'Delivered',
+                                'at' => $order->delivered_at,
+                                'done' => (bool) $order->delivered_at || $status === 'delivered',
+                            ],
+                        ];
 
-                <ol class="relative mt-10 space-y-8 border-l border-[rgba(28,27,26,0.08)] pl-8">
-                    @foreach ($steps as $step)
-                        <li class="relative">
-                            <span class="absolute -left-[2.4rem] top-1 h-3 w-3 rounded-full {{ $step['done'] ? 'bg-accent' : 'bg-surface hairline' }}"></span>
-                            <p class="text-sm font-medium {{ $step['done'] ? 'text-ink' : 'text-muted' }}">{{ $step['label'] }}</p>
-                            <p class="mt-1 text-xs text-muted">
-                                {{ $step['at'] ? $step['at']->timezone(config('app.timezone'))->format('d M Y · h:i A') : 'Pending' }}
-                            </p>
-                        </li>
-                    @endforeach
-                </ol>
+                        if ($status !== 'pending_confirmation') {
+                            // Collapse "pending confirmation" once moved on — still show as done.
+                            $steps[1]['done'] = true;
+                        }
+                    @endphp
+
+                    <ol class="relative mt-10 space-y-8 border-l border-[rgba(28,27,26,0.08)] pl-8">
+                        @foreach ($steps as $step)
+                            <li class="relative">
+                                <span class="absolute -left-[2.4rem] top-1 h-3 w-3 rounded-full {{ $step['done'] ? 'bg-accent' : 'bg-surface hairline' }}"></span>
+                                <p class="text-sm font-medium {{ $step['done'] ? 'text-ink' : 'text-muted' }}">{{ $step['label'] }}</p>
+                                <p class="mt-1 text-xs text-muted">
+                                    {{ $step['at'] ? $step['at']->timezone(config('app.timezone'))->format('d M Y · h:i A') : 'Pending' }}
+                                </p>
+                            </li>
+                        @endforeach
+                    </ol>
+                @endif
 
                 @if ($order->courier_tracking_url)
                     <a href="{{ $order->courier_tracking_url }}" class="mt-8 inline-flex text-xs uppercase tracking-eyebrow text-accent underline underline-offset-4" target="_blank" rel="noopener">
@@ -84,6 +126,7 @@
                     <p class="text-muted">Ship to</p>
                     <p class="mt-2">{{ $order->customer_name }} · {{ $order->phone }}</p>
                     <p class="mt-1 text-muted">{{ $order->address }}, {{ $order->district }}</p>
+                    <p class="mt-4 text-muted">Payment: {{ $order->paymentStatusLabel() }} · Advance BDT {{ number_format($order->advance_bdt) }} · Due BDT {{ number_format($order->dueBalance()) }}</p>
                 </div>
             </div>
         @endif

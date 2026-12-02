@@ -60,6 +60,19 @@ return [
             'report' => false,
         ],
 
+        // Uploads: saved to the storage chosen under System → Storage, read from wherever each file was saved.
+        'media' => [
+            'driver' => 'media',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
+        // Cloudflare R2; credentials come from System → Storage.
+        'r2' => [
+            'driver' => 'r2',
+        ],
+
     ],
 
     /*

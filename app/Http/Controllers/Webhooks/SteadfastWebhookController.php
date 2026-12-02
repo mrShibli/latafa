@@ -67,18 +67,7 @@ class SteadfastWebhookController extends Controller
             $updates['courier_tracking_url'] = 'https://steadfast.com.bd/t/'.$tracking;
         }
 
-        $mapped = CourierManager::mapRemoteStatusToLocal('steadfast', $remoteStatus);
-        if ($mapped === 'delivered') {
-            $updates['status'] = 'delivered';
-            $updates['delivered_at'] = $order->delivered_at ?? now();
-        } elseif ($mapped === 'returned') {
-            $updates['status'] = 'returned';
-        } elseif ($mapped === 'shipped' && $order->status !== 'delivered') {
-            $updates['status'] = 'shipped';
-            $updates['handed_to_courier_at'] = $order->handed_to_courier_at ?? now();
-        }
-
-        $order->update($updates);
+        CourierManager::applyRemoteStatus($order, 'steadfast', $remoteStatus, $updates, 'steadfast_webhook');
         ActivityLog::record('order.steadfast_webhook', $order, [
             'consignment_id' => $order->consignment_id,
             'courier_status' => $remoteStatus,
@@ -91,12 +80,13 @@ class SteadfastWebhookController extends Controller
     {
         $secret = CourierCredentials::get('steadfast.webhook_secret');
         if (! filled($secret)) {
-            return true;
+            return false;
         }
 
-        $provided = $request->header('X-Steadfast-Secret')
+        $provided = $request->bearerToken()
+            ?? $request->header('X-Steadfast-Secret')
             ?? $request->header('X-Webhook-Secret')
-            ?? $request->query('secret');
+            ?? '';
 
         return hash_equals((string) $secret, (string) $provided);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\TemplatedMail;
 use App\Models\Order;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Log;
@@ -18,16 +19,18 @@ class OrderNotifier
 
         $body = str_replace(
             ['{{order_number}}', '{{customer_name}}', '{{total}}', '{{status}}'],
-            [$order->number, $order->customer_name, (string) $order->total_bdt, $order->status],
+            [$order->number, $order->customer_name, (string) $order->total_bdt, $order->statusLabel()],
             $template
         );
 
         $to = $order->email;
         if ($to) {
             try {
-                Mail::raw($body, function ($message) use ($to, $order) {
-                    $message->to($to)->subject('Latafa order '.$order->number);
-                });
+                Mail::to($to)->queue(new TemplatedMail(
+                    mailSubject: 'Latafa order '.$order->number,
+                    body: $body,
+                    button: ['label' => 'Track order', 'url' => route('orders.track', ['number' => $order->number])],
+                ));
             } catch (\Throwable $e) {
                 Log::warning('Order email failed', ['order' => $order->number, 'error' => $e->getMessage()]);
             }
@@ -35,9 +38,7 @@ class OrderNotifier
 
         Log::info('Order notification', [
             'order' => $order->number,
-            'phone' => $order->phone,
             'template' => $templateKey,
-            'body' => $body,
         ]);
     }
 }
