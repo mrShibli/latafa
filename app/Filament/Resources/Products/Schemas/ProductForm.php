@@ -117,6 +117,11 @@ class ProductForm
                                     ->maxSize(307200)
                                     ->helperText('Upload a finished PDF up to 300 MB, or leave empty and we build it from catalog images / cover.')
                                     ->columnSpanFull(),
+                                Toggle::make('show_catalog_pdf_preview')
+                                    ->label('Show PDF preview on product page')
+                                    ->default(true)
+                                    ->helperText('When on, the catalog PDF is embedded below the image gallery on the storefront — even if catalog/gallery images exist.')
+                                    ->columnSpanFull(),
                                 Toggle::make('rebuild_catalog_from_images')
                                     ->label('Rebuild PDF from catalog images on save')
                                     ->default(true)

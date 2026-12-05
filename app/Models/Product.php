@@ -36,6 +36,7 @@ use Illuminate\Support\Facades\Storage;
  * @property array<int, string>|null $gallery
  * @property array<int, string>|null $catalog_images
  * @property string|null $catalog_pdf
+ * @property bool $show_catalog_pdf_preview
  * @property int $price_bdt
  * @property int|null $cost_bdt
  * @property float|null $profit_margin_percent
@@ -99,6 +100,7 @@ class Product extends Model
         'video_url',
         'catalog_pdf',
         'catalog_images',
+        'show_catalog_pdf_preview',
         'description',
         'description_bn',
         'care',
@@ -216,6 +218,7 @@ class Product extends Model
             'is_new' => 'boolean',
             'in_stock' => 'boolean',
             'track_inventory' => 'boolean',
+            'show_catalog_pdf_preview' => 'boolean',
             'robots_index' => 'boolean',
             'robots_follow' => 'boolean',
             'price_bdt' => 'integer',
@@ -383,6 +386,11 @@ class Product extends Model
     public function catalogPdfUrl(): ?string
     {
         return $this->mediaUrl($this->catalog_pdf);
+    }
+
+    public function shouldShowCatalogPdfPreview(): bool
+    {
+        return (bool) $this->show_catalog_pdf_preview && filled($this->catalog_pdf) && $this->catalogPdfUrl();
     }
 
     public function isLowStock(): bool
