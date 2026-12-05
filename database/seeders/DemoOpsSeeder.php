@@ -511,6 +511,11 @@ class DemoOpsSeeder extends Seeder
 
         Setting::setMany('seo', [
             'default_og' => '/images/lookbook/hero.webp',
+            'default_meta_title' => 'Premium ethnic and festive fashion for women',
+            'default_meta_title_bn' => 'প্রিমিয়াম উইমেনস এথনিক ও ফেস্টিভ ফ্যাশন',
+            'default_meta_description' => 'Latafa is a Bangladesh-designed ethnic and festive fashion brand for women. Design, fabric quality, and fair price in balance.',
+            'default_meta_description_bn' => 'লাতাফা বাংলাদেশে ডিজাইন করা উইমেনস এথনিক ও ফেস্টিভ ফ্যাশন ব্র্যান্ড। ডিজাইন, ফ্যাব্রিক ও ন্যায্য দামের ভারসাম্য।',
+            'organization_name' => 'Latafa',
             'pixel_id' => '3183949858469659',
             'capi_token' => '',
             'capi_test_code' => 'TEST12345',
@@ -518,8 +523,8 @@ class DemoOpsSeeder extends Seeder
             'robots' => SeoController::defaultRobots(),
             'google_site_verification' => '',
             'bing_site_verification' => '',
-            'head_scripts' => '<!-- demo head script -->',
-            'body_scripts' => '<!-- demo body script -->',
+            'head_scripts' => '',
+            'body_scripts' => '',
             'boost_domain_verified' => true,
             'boost_pixel_installed' => true,
             'boost_catalog_connected' => false,

@@ -7,11 +7,13 @@ use App\Filament\Resources\Products\Support\StockActions;
 use App\Filament\Widgets\InventoryStats;
 use App\Models\Product;
 use App\Services\InventoryReport;
+use App\Services\LowStockDigest;
 use App\Support\CsvExport;
 use App\Support\StaffAccess;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Section;
@@ -84,6 +86,21 @@ class InventoryOverview extends Page implements HasTable
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('sendLowStockDigest')
+                ->label('Send low-stock digest')
+                ->icon(Heroicon::OutlinedEnvelope)
+                ->color('gray')
+                ->requiresConfirmation()
+                ->modalHeading('Send low-stock digest')
+                ->modalDescription('Emails the staff alert address a list of out-of-stock and low-stock products.')
+                ->action(function (): void {
+                    $result = app(LowStockDigest::class)->send();
+                    Notification::make()
+                        ->title($result['ok'] ? 'Digest' : 'Digest not sent')
+                        ->body($result['message'])
+                        ->{$result['ok'] ? 'success' : 'warning'}()
+                        ->send();
+                }),
             Action::make('exportCsv')
                 ->label('Export CSV')
                 ->icon(Heroicon::OutlinedArrowDownTray)
@@ -159,8 +176,8 @@ class InventoryOverview extends Page implements HasTable
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
                         ? $query->stockStatus($data['value'])
                         : $query),
-                SelectFilter::make('category')->relationship('category', 'name')->preload(),
-                SelectFilter::make('fabric')->label('Fabric')->relationship('fabricType', 'name')->preload(),
+                SelectFilter::make('category')->relationship('category', 'name')->searchable()->preload(),
+                SelectFilter::make('fabric')->label('Fabric')->relationship('fabricType', 'name')->searchable()->preload(),
                 Filter::make('missing_cost')
                     ->label('No cost price')
                     ->query(fn (Builder $query): Builder => $query->where(fn (Builder $inner) => $inner->whereNull('cost_bdt')->orWhere('cost_bdt', '<=', 0))),

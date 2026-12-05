@@ -11,10 +11,11 @@
 
 @push('meta')
     <x-seo.meta
-        :title="$page?->t('meta_title', $page?->t('title', 'Wholesale')) ?: 'Wholesale'"
-        :description="$page?->t('meta_description', 'Wholesale partnership with Latafa for boutiques and retailers in Bangladesh.')"
+        :title="page_seo_title($page, locale_is_bn() ? 'হোলসেল' : 'Wholesale')"
+        :description="page_seo_description($page, locale_is_bn() ? 'বাংলাদেশের বাটিক ও রিটেইলারদের জন্য লাতাফা হোলসেল পার্টনারশিপ।' : 'Wholesale partnership with Latafa for boutiques and retailers in Bangladesh.')"
         :canonical="$page?->resolvedCanonical($wholesaleUrl) ?? $wholesaleUrl"
         :hreflang-from="$wholesaleUrl"
+        :image="media_url($page?->og_image)"
         :robots="$page?->robotsMeta() ?? 'index,follow'"
     />
 @endpush

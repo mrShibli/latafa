@@ -39,9 +39,8 @@ class StockAlertNotifier
 
     public function mode(): string
     {
-        return Setting::getValue('stock_alerts', 'mode', self::MODE_AUTOMATIC) === self::MODE_MANUAL
-            ? self::MODE_MANUAL
-            : self::MODE_AUTOMATIC;
+        // Emails are admin-click only; automatic mode is retired.
+        return self::MODE_MANUAL;
     }
 
     public function template(string $key, string $locale): string
@@ -78,7 +77,7 @@ class StockAlertNotifier
     }
 
     /**
-     * Queues the restock email and closes the alert. Returns false when the alert cannot be emailed.
+     * Sends the restock email immediately and closes the alert. Returns false when the alert cannot be emailed.
      */
     public function sendEmail(StockAlert $alert): bool
     {
@@ -86,7 +85,7 @@ class StockAlertNotifier
             return false;
         }
 
-        Mail::to($alert->email)->queue(new TemplatedMail(
+        Mail::to($alert->email)->sendNow(new TemplatedMail(
             mailSubject: $this->render($alert, 'email_subject'),
             body: $this->render($alert, 'email_body'),
             button: ['label' => $alert->locale === 'en' ? 'Shop now' : 'এখনই কিনুন', 'url' => route('products.show', $alert->product)],
@@ -148,16 +147,7 @@ class StockAlertNotifier
 
         StockAlert::query()->whereKey($alerts->modelKeys())->update(['status' => StockAlert::STATUS_READY]);
 
-        $emailed = 0;
-        if ($this->mode() === self::MODE_AUTOMATIC) {
-            foreach ($alerts as $alert) {
-                $alert->status = StockAlert::STATUS_READY;
-                $alert->setRelation('product', $product);
-                $emailed += $this->sendEmail($alert) ? 1 : 0;
-            }
-        }
-
-        return ['ready' => $alerts->count() - $emailed, 'emailed' => $emailed];
+        return ['ready' => $alerts->count(), 'emailed' => 0];
     }
 
     /**

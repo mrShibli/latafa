@@ -2,7 +2,7 @@
 
 @push('meta')
     <x-seo.meta
-        title="{{ __('Checkout') }}"
+        :title="__('Checkout')"
         description="Complete your Latafa order. We deliver across Bangladesh and will call to confirm."
         :canonical="route('checkout.show')"
         robots="noindex,nofollow"

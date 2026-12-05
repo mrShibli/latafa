@@ -26,7 +26,7 @@ class OrderNotifier
         $to = $order->email;
         if ($to) {
             try {
-                Mail::to($to)->queue(new TemplatedMail(
+                Mail::to($to)->sendNow(new TemplatedMail(
                     mailSubject: brand_name().' order '.$order->number,
                     body: $body,
                     button: ['label' => 'Track order', 'url' => route('orders.track', ['number' => $order->number])],

@@ -202,7 +202,7 @@ class InventoryManagementTest extends TestCase
 
         $this->artisan('inventory:low-stock-digest')->assertSuccessful();
 
-        Mail::assertQueued(TemplatedMail::class, fn (TemplatedMail $mail): bool => $mail->hasTo('stock@latafa.test')
+        Mail::assertSent(TemplatedMail::class, fn (TemplatedMail $mail): bool => $mail->hasTo('stock@latafa.test')
             && str_contains($mail->body, 'INV-LOW')
             && str_contains($mail->body, 'INV-OUT'));
     }
@@ -216,7 +216,7 @@ class InventoryManagementTest extends TestCase
 
         $this->artisan('inventory:low-stock-digest')->assertSuccessful();
 
-        Mail::assertNothingQueued();
+        Mail::assertNothingSent();
     }
 
     protected function makeProduct(string $sku, int $price = 2500, ?int $cost = 1200, int $lowAt = 3): Product

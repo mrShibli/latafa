@@ -61,7 +61,20 @@ class InboxWorkflowTest extends TestCase
         $this->assertSame(ContactMessage::STATUS_NEW, $message->status);
 
         $this->assertSame(1, $this->admin->notifications()->count());
-        Mail::assertQueued(TemplatedMail::class, fn (TemplatedMail $mail): bool => $mail->hasTo('team@latafa.test'));
+        Mail::assertNothingSent();
+    }
+
+    public function test_staff_can_forward_a_message_to_the_alert_email(): void
+    {
+        Setting::setValue('mail', 'staff_alert_email', 'team@latafa.test');
+        $message = ContactMessage::query()->create(['name' => 'Rumana', 'contact' => '01712345678', 'message' => 'Where is my parcel?']);
+        $this->actingAs($this->admin);
+
+        Livewire::test(ViewContactMessage::class, ['record' => $message->getKey()])
+            ->callAction('emailStaff')
+            ->assertNotified('Forwarded to staff email');
+
+        Mail::assertSent(TemplatedMail::class, fn (TemplatedMail $mail): bool => $mail->hasTo('team@latafa.test'));
     }
 
     public function test_wholesale_form_stores_a_real_type_without_text_prefix(): void
@@ -110,7 +123,7 @@ class InboxWorkflowTest extends TestCase
             ->assertHasNoFormErrors()
             ->assertNotified('Reply sent');
 
-        Mail::assertQueued(TemplatedMail::class, fn (TemplatedMail $mail): bool => $mail->hasTo('mitu@example.com')
+        Mail::assertSent(TemplatedMail::class, fn (TemplatedMail $mail): bool => $mail->hasTo('mitu@example.com')
             && str_contains($mail->body, 'Yes, delivery takes 3 to 5 days.')
             && str_contains($mail->body, 'Do you ship to Sylhet?'));
         $this->assertDatabaseHas('contact_message_replies', [
@@ -131,7 +144,7 @@ class InboxWorkflowTest extends TestCase
             ->callAction('replyWhatsapp', ['body' => 'It is BDT 3,450.'])
             ->assertNotified('Reply saved');
 
-        Mail::assertNothingQueued();
+        Mail::assertNothingSent();
         $this->assertSame(ContactMessageReply::CHANNEL_WHATSAPP, $message->replies()->value('channel'));
         $this->assertSame('8801811112222', $message->whatsappNumber());
     }

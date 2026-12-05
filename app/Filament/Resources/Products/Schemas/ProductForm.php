@@ -66,6 +66,7 @@ class ProductForm
                                 Select::make('tags')
                                     ->relationship('tags', 'name')
                                     ->multiple()
+                                    ->searchable()
                                     ->preload(),
                             ])->columns(2),
 
@@ -113,7 +114,8 @@ class ProductForm
                                     ->label('Catalog PDF packet')
                                     ->acceptedFileTypes(['application/pdf'])
                                     ->directory('catalogs')
-                                    ->helperText('Upload a finished PDF, or leave empty and we build it from catalog images / cover.')
+                                    ->maxSize(307200)
+                                    ->helperText('Upload a finished PDF up to 300 MB, or leave empty and we build it from catalog images / cover.')
                                     ->columnSpanFull(),
                                 Toggle::make('rebuild_catalog_from_images')
                                     ->label('Rebuild PDF from catalog images on save')

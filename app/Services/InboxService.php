@@ -20,7 +20,7 @@ use InvalidArgumentException;
 class InboxService
 {
     /**
-     * Bell notification for staff who can see the Inbox, plus an email to the store alert address.
+     * Bell notification for staff who can see the Inbox. Staff email is sent only via emailStaff().
      */
     public function received(ContactMessage $message): void
     {
@@ -33,16 +33,29 @@ class InboxService
             ->icon('heroicon-o-inbox')
             ->actions([Action::make('open')->label('Open message')->url($url)->markAsRead()])
             ->sendToDatabase($this->staffRecipients());
+    }
 
+    /**
+     * Forward the inbox message to the store staff alert address (admin click only).
+     */
+    public function emailStaff(ContactMessage $message): bool
+    {
         $to = Setting::staffAlertEmail();
-        if ($to) {
-            Mail::to($to)->queue(new TemplatedMail(
-                "New {$label} message from {$message->name}",
-                "From: {$message->name} ({$message->contact})\n".($message->order_id ? "Order: {$message->order_id}\n" : '')."\n{$message->message}",
-                ['label' => 'Open in admin', 'url' => $url],
-                $message->email,
-            ));
+        if (! $to) {
+            return false;
         }
+
+        $label = ContactMessage::TYPE_LABELS[$message->type] ?? 'Contact';
+        $url = ContactMessageResource::getUrl('view', ['record' => $message], panel: 'admin');
+
+        Mail::to($to)->sendNow(new TemplatedMail(
+            "New {$label} message from {$message->name}",
+            "From: {$message->name} ({$message->contact})\n".($message->order_id ? "Order: {$message->order_id}\n" : '')."\n{$message->message}",
+            ['label' => 'Open in admin', 'url' => $url],
+            $message->email,
+        ));
+
+        return true;
     }
 
     /**
@@ -64,7 +77,7 @@ class InboxService
             throw new InvalidArgumentException('This sender did not leave an email address.');
         }
 
-        Mail::to($message->email)->queue(new TemplatedMail(
+        Mail::to($message->email)->sendNow(new TemplatedMail(
             __('Reply to your message to :store', ['store' => config('app.name')]),
             $body."\n\n---\n".__('Your message').":\n".$message->message,
         ));

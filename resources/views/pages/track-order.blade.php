@@ -2,9 +2,9 @@
 
 @push('meta')
     <x-seo.meta
-        title="Track Order"
-        description="Track your Latafa order with order ID and phone number."
-        :canonical="route('orders.track')"
+        :title="locale_is_bn() ? 'অর্ডার ট্র্যাক' : 'Track Order'"
+        :description="locale_is_bn() ? 'অর্ডার আইডি ও ফোন নম্বর দিয়ে লাতাফা অর্ডার ট্র্যাক করুন।' : 'Track your Latafa order with order ID and phone number.'"
+        :canonical="localized_route('orders.track')"
         robots="noindex,nofollow"
     />
 @endpush

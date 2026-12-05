@@ -1,3 +1,19 @@
+# Allow large catalog PDF uploads (300 MB). LiteSpeed / Apache PHP.
+<IfModule mod_php.c>
+    php_value upload_max_filesize 300M
+    php_value post_max_size 320M
+    php_value max_execution_time 1800
+    php_value max_input_time 1800
+    php_value memory_limit 512M
+</IfModule>
+<IfModule lsapi_module>
+    php_value upload_max_filesize 300M
+    php_value post_max_size 320M
+    php_value max_execution_time 1800
+    php_value max_input_time 1800
+    php_value memory_limit 512M
+</IfModule>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 

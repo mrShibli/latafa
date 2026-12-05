@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @php
+    /** @var \App\Models\Page|null $page */
     $homeUrl = localized_route('home');
     $brand = brand_name();
     $seo = \App\Models\Setting::group('seo');
@@ -9,8 +10,13 @@
     $orgLogoPath = $seo['organization_logo'] ?? ($general['logo'] ?? null);
     $orgLogo = media_url(is_string($orgLogoPath) ? $orgLogoPath : null) ?: '/images/lookbook/hero.webp';
     $orgLogoUrl = str_starts_with((string) $orgLogo, 'http') ? $orgLogo : url($orgLogo);
-    $orgDescription = trim((string) ($seo['default_meta_description'] ?? ''))
-        ?: 'Bangladesh-designed women\'s ethnic and festive fashion.';
+    $homeTitleFallback = locale_is_bn()
+        ? 'প্রিমিয়াম উইমেনস এথনিক ও ফেস্টিভ ফ্যাশন'
+        : 'Premium ethnic and festive fashion for women';
+    $homeDescriptionFallback = locale_is_bn()
+        ? 'লাতাফা বাংলাদেশে ডিজাইন করা উইমেনস এথনিক ও ফেস্টিভ ওয়্যার। ডিজাইন, ফ্যাব্রিক ও ন্যায্য দামের ভারসাম্য।'
+        : 'Latafa is a Bangladesh-designed ethnic and festive fashion brand for women. Design, fabric quality, and fair price in balance.';
+    $orgDescription = page_seo_description($page, $homeDescriptionFallback);
     $sameAs = array_values(array_filter([
         $general['instagram'] ?? null,
         $general['facebook'] ?? null,
@@ -19,10 +25,12 @@
 
 @push('meta')
     <x-seo.meta
-        title="{{ locale_is_bn() ? 'প্রিমিয়াম উইমেনস এথনিক ও ফেস্টিভ ফ্যাশন' : 'Premium women\'s ethnic and festive fashion' }}"
-        description="{{ locale_is_bn() ? 'লাতাফা বাংলাদেশে ডিজাইন করা উইমেনস এথনিক ও ফেস্টিভ ওয়্যার। ডিজাইন, ফ্যাব্রিক ও ন্যায্য দামের ভারসাম্য।' : 'Latafa is a Bangladesh-designed women\'s ethnic and festive fashion brand. Design, fabric quality, and fair price in balance.' }}"
-        :canonical="$homeUrl"
+        :title="page_seo_title($page, $homeTitleFallback)"
+        :description="page_seo_description($page, $homeDescriptionFallback)"
+        :canonical="$page?->resolvedCanonical($homeUrl) ?? $homeUrl"
         :hreflang-from="$homeUrl"
+        :image="media_url($page?->og_image) ?? media_url((($page?->section('hero') ?: [])['images'][0]['image'] ?? null)) ?? '/images/lookbook/hero.webp'"
+        :robots="$page?->robotsMeta() ?? 'index,follow'"
     />
 @endpush
 

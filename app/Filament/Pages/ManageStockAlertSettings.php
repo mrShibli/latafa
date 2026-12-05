@@ -8,7 +8,6 @@ use App\Services\StockAlertNotifier;
 use App\Support\StaffAccess;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -52,7 +51,7 @@ class ManageStockAlertSettings extends Page
     public function mount(): void
     {
         $notifier = app(StockAlertNotifier::class);
-        $state = ['mode' => $notifier->mode()];
+        $state = [];
 
         foreach (array_keys(StockAlertNotifier::DEFAULT_TEMPLATES) as $key) {
             foreach (['en', 'bn'] as $locale) {
@@ -72,14 +71,9 @@ class ManageStockAlertSettings extends Page
     {
         return $schema->components([
             Section::make('When a product comes back in stock')
+                ->description('Waiting customers move to "Ready to notify". Staff send email or open WhatsApp from Stock Alerts — nothing is emailed automatically.')
                 ->schema([
-                    Radio::make('mode')
-                        ->hiddenLabel()
-                        ->options([
-                            StockAlertNotifier::MODE_AUTOMATIC => 'Automatic: email every waiting customer straight away. Phone-only customers move to "Ready to notify".',
-                            StockAlertNotifier::MODE_MANUAL => 'Manual: nothing is sent. Everyone moves to "Ready to notify" for staff to send.',
-                        ])
-                        ->required(),
+                    Text::make('Emails are never sent automatically. Open Inventory → Stock Alerts and click Send email (or WhatsApp) for each Ready row.'),
                 ]),
             Section::make('Templates')
                 ->description('Placeholders: '.implode('  ', StockAlertNotifier::PLACEHOLDERS).'. Customers get the language they used on the site.')
@@ -110,7 +104,7 @@ class ManageStockAlertSettings extends Page
     {
         $data = $this->form->getState();
 
-        $values = ['mode' => $data['mode']];
+        $values = ['mode' => StockAlertNotifier::MODE_MANUAL];
         foreach (array_keys(StockAlertNotifier::DEFAULT_TEMPLATES) as $key) {
             foreach (['en', 'bn'] as $locale) {
                 $values["{$key}_{$locale}"] = (string) ($data["{$key}_{$locale}"] ?? '');

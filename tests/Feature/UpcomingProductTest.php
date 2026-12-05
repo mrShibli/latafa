@@ -2,11 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Mail\TemplatedMail;
 use App\Models\Product;
-use App\Models\Setting;
 use App\Models\StockAlert;
-use App\Services\StockAlertNotifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -63,10 +60,9 @@ class UpcomingProductTest extends TestCase
         $this->assertSame('wait@example.com', $alert->email);
     }
 
-    public function test_publishing_upcoming_product_notifies_waiting_alerts(): void
+    public function test_publishing_upcoming_product_marks_waiting_alerts_ready_without_emailing(): void
     {
         Mail::fake();
-        Setting::setValue('stock_alerts', 'mode', StockAlertNotifier::MODE_AUTOMATIC);
 
         $product = $this->makeUpcoming(['track_inventory' => true, 'stock_qty' => 5]);
 
@@ -77,8 +73,8 @@ class UpcomingProductTest extends TestCase
 
         $product->update(['status' => 'published', 'published_at' => now()]);
 
-        Mail::assertQueued(TemplatedMail::class, fn (TemplatedMail $mail): bool => $mail->hasTo('launch@example.com'));
-        $this->assertSame(StockAlert::STATUS_DONE, StockAlert::query()->where('email', 'launch@example.com')->value('status'));
+        Mail::assertNothingSent();
+        $this->assertSame(StockAlert::STATUS_READY, StockAlert::query()->where('email', 'launch@example.com')->value('status'));
     }
 
     public function test_draft_and_archived_upcoming_are_not_confused_with_visibility(): void

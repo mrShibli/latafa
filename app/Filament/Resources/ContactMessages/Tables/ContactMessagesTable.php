@@ -49,7 +49,8 @@ class ContactMessagesTable
                 SelectFilter::make('type')->options(ContactMessage::TYPE_LABELS),
                 SelectFilter::make('assigned_to')
                     ->label('Assigned to')
-                    ->options(fn (): array => app(InboxService::class)->staffRecipients()->pluck('name', 'id')->all()),
+                    ->options(fn (): array => app(InboxService::class)->staffRecipients()->pluck('name', 'id')->all())
+                    ->searchable(),
                 TernaryFilter::make('has_order')
                     ->label('Mentions an order')
                     ->queries(
@@ -63,6 +64,7 @@ class ContactMessagesTable
                 ActionGroup::make([
                     InboxActions::replyByEmail(),
                     InboxActions::replyByWhatsapp(),
+                    InboxActions::emailStaff(),
                     InboxActions::addNote(),
                     InboxActions::assign(),
                     InboxActions::close(),

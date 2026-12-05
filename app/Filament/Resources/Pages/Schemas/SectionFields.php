@@ -104,7 +104,7 @@ class SectionFields
                 ->helperText($help),
             'toggle' => Toggle::make($name)->label($label)->helperText($help),
             'number' => TextInput::make($name)->label($label)->numeric()->helperText($help),
-            'select' => Select::make($name)->label($label)->options($field['options'] ?? [])->helperText($help),
+            'select' => Select::make($name)->label($label)->options($field['options'] ?? [])->searchable()->helperText($help),
             'list' => Repeater::make($name)
                 ->label($label)
                 ->schema(self::fields($field['fields'] ?? []))

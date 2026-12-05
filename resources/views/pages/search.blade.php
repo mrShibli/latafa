@@ -9,8 +9,8 @@
 
 @push('meta')
     <x-seo.meta
-        title="{{ $q !== '' ? 'Search: '.$q : 'Search' }}"
-        description="{{ locale_is_bn() ? 'লাতাফার এথনিক ও ফেস্টিভ কালেকশন সার্চ করুন।' : 'Search Latafa ethnic and festive collections.' }}"
+        :title="$q !== '' ? (locale_is_bn() ? 'সার্চ: '.$q : 'Search: '.$q) : (locale_is_bn() ? 'সার্চ' : 'Search')"
+        :description="seo_default_description(locale_is_bn() ? 'লাতাফার এথনিক ও ফেস্টিভ কালেকশন সার্চ করুন।' : 'Search Latafa ethnic and festive collections.')"
         :canonical="localized_route('search', array_filter(['q' => $q]))"
         :hreflang-from="localized_route('search')"
         robots="noindex,follow"

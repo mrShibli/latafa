@@ -8,9 +8,9 @@
 
 @push('meta')
     <x-seo.meta
-        :title="$page->t('meta_title', $page->t('title'))"
-        :description="$page->t('meta_description', '')"
-        :image="$page->og_image ? media_url($page->og_image) : null"
+        :title="page_seo_title($page)"
+        :description="page_seo_description($page)"
+        :image="media_url($page->og_image)"
         :canonical="$canonicalUrl"
         :hreflang-from="$pageUrl"
         :robots="$page->robotsMeta()"

@@ -68,6 +68,22 @@ class Page extends Model
         return $section->content ?? $default;
     }
 
+    public function seoTitle(?string $fallback = null): string
+    {
+        return $this->t('meta_title', $this->t('title', $fallback ?? ''));
+    }
+
+    public function seoDescription(?string $fallback = null): string
+    {
+        $fromPage = $this->t('meta_description');
+
+        if ($fromPage !== '') {
+            return $fromPage;
+        }
+
+        return $fallback ?? '';
+    }
+
     /**
      * Visible reusable blocks in page order.
      *

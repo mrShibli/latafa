@@ -33,6 +33,7 @@ class ViewContactMessage extends ViewRecord
         return [
             InboxActions::replyByEmail(),
             InboxActions::replyByWhatsapp(),
+            InboxActions::emailStaff(),
             InboxActions::close(),
             InboxActions::reopen(),
             ActionGroup::make([

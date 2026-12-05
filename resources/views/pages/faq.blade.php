@@ -10,10 +10,11 @@
 
 @push('meta')
     <x-seo.meta
-        title="{{ $page->t('meta_title', $page->t('title', 'FAQ')) }}"
-        description="{{ $page->t('meta_description', 'Frequently asked questions about Latafa orders, stitching, and delivery.') }}"
+        :title="page_seo_title($page, locale_is_bn() ? 'প্রশ্নোত্তর' : 'FAQ')"
+        :description="page_seo_description($page, locale_is_bn() ? 'লাতাফা অর্ডার, স্টিচিং ও ডেলিভারি নিয়ে প্রায় জিজ্ঞাসিত প্রশ্ন।' : 'Frequently asked questions about Latafa orders, stitching, and delivery.')"
         :canonical="$page->resolvedCanonical($faqUrl)"
         :hreflang-from="$faqUrl"
+        :image="media_url($page->og_image)"
         :robots="$page->robotsMeta()"
     />
 @endpush

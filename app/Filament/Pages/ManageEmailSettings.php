@@ -105,7 +105,7 @@ class ManageEmailSettings extends Page
                             TextEntry::make('queue')
                                 ->label('Queue')
                                 ->state((string) config('queue.default'))
-                                ->helperText('Order/stock/inbox emails are queued. Run `php artisan queue:work` (or Supervisor) so they send.'),
+                                ->helperText('Order, stock, and inbox emails send immediately when staff click Send / Confirm / Reply in admin. No queue worker required.'),
                         ])->columns(3),
                     Section::make('SMTP server')
                         ->description('Hostinger / Gmail / Mailgun SMTP etc. Password is stored encrypted. Leave password blank to keep the current one.')

@@ -17,10 +17,11 @@
 
 @push('meta')
     <x-seo.meta
-        title="{{ $page?->t('meta_title', $page?->t('title', 'Contact & Concierge')) ?? 'Contact & Concierge' }}"
-        description="{{ $page?->t('meta_description', 'WhatsApp concierge, customer care, and studio hours for Latafa Bangladesh.') ?? 'WhatsApp concierge, customer care, and studio hours for Latafa Bangladesh.' }}"
+        :title="page_seo_title($page, locale_is_bn() ? 'যোগাযোগ ও কনসিয়ার্জ' : 'Contact & Concierge')"
+        :description="page_seo_description($page, locale_is_bn() ? 'লাতাফা বাংলাদেশের হোয়াটসঅ্যাপ কনসিয়ার্জ, কাস্টমার কেয়ার ও স্টুডিও সময়।' : 'WhatsApp concierge, customer care, and studio hours for Latafa Bangladesh.')"
         :canonical="$page?->resolvedCanonical($contactUrl) ?? $contactUrl"
         :hreflang-from="$contactUrl"
+        :image="media_url($page?->og_image)"
         :robots="$page?->robotsMeta() ?? 'index,follow'"
     />
 @endpush

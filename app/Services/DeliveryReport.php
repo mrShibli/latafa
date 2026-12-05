@@ -180,7 +180,6 @@ class DeliveryReport
 
             if ($result->ok) {
                 $assigned[] = $order->number;
-                OrderNotifier::send($order->fresh(), 'notify_shipped');
             } else {
                 $failed[$order->number] = $result->message;
             }
@@ -220,9 +219,6 @@ class DeliveryReport
                 $fresh = $order->fresh();
                 if ($fresh && $fresh->status !== $before) {
                     $stats['updated']++;
-                    if ($fresh->status === 'delivered') {
-                        OrderNotifier::send($fresh, 'notify_delivered');
-                    }
                 }
             });
 

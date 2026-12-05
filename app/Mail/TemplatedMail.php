@@ -3,8 +3,6 @@
 namespace App\Mail;
 
 use App\Models\Setting;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
@@ -13,15 +11,11 @@ use Illuminate\Queue\SerializesModels;
 
 /**
  * One branded mail for every admin-editable template (order notices, stock alerts, inbox replies, tests).
+ * Sent synchronously — no queue worker required.
  */
-class TemplatedMail extends Mailable implements ShouldQueue
+class TemplatedMail extends Mailable
 {
-    use Queueable, SerializesModels;
-
-    public int $tries = 3;
-
-    /** @var list<int> */
-    public array $backoff = [60, 300];
+    use SerializesModels;
 
     /**
      * @param  array{label: string, url: string}|null  $button
@@ -32,9 +26,7 @@ class TemplatedMail extends Mailable implements ShouldQueue
         public ?array $button = null,
         public ?string $replyToAddress = null,
         public ?string $footerNote = null,
-    ) {
-        $this->afterCommit();
-    }
+    ) {}
 
     public function envelope(): Envelope
     {

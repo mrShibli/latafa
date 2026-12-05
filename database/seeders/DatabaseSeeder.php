@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
             ProductSeeder::class,
             UnifiedAdminSeeder::class,
             DemoOpsSeeder::class,
+            PageBrandContentSeeder::class,
             ProductCatalogSeeder::class,
         ]);
     }

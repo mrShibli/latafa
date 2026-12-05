@@ -50,12 +50,19 @@ class PageForm
                 ])
                 ->columns(2),
             Section::make('Search and sharing')
-                ->collapsed()
+                ->description('These fields drive the browser tab title, meta description, and social share preview for this page.')
                 ->schema([
-                    TextInput::make('meta_title')->label('Meta title (EN)'),
+                    TextInput::make('meta_title')
+                        ->label('Meta title (EN)')
+                        ->helperText('Shown in the browser tab and search results. Leave blank to use the page title.'),
                     TextInput::make('meta_title_bn')->label('Meta title (BN)'),
-                    Textarea::make('meta_description')->label('Meta description (EN)'),
-                    Textarea::make('meta_description_bn')->label('Meta description (BN)'),
+                    Textarea::make('meta_description')
+                        ->label('Meta description (EN)')
+                        ->rows(3)
+                        ->helperText('Short summary for search results. Falls back to site-wide SEO defaults when empty.'),
+                    Textarea::make('meta_description_bn')
+                        ->label('Meta description (BN)')
+                        ->rows(3),
                     FileUpload::make('og_image')
                         ->image()
                         ->directory('seo')
@@ -98,6 +105,7 @@ class PageForm
                                 Select::make('type')
                                     ->label('Section type')
                                     ->options(fn (Get $get): array => SectionCatalog::typeOptions($get('../../slug')))
+                                    ->searchable()
                                     ->required()
                                     ->live()
                                     ->afterStateUpdated(function (?string $state, Set $set): void {

@@ -25,7 +25,7 @@ class EnvironmentSetupTest extends TestCase
         $this->seed();
     }
 
-    public function test_placing_an_order_queues_the_branded_confirmation_email(): void
+    public function test_placing_an_order_does_not_email_until_staff_confirm(): void
     {
         Mail::fake();
         Setting::setValue('notifications', 'notify_order_placed', 'Hi {{customer_name}}, order {{order_number}} received.');
@@ -51,11 +51,8 @@ class EnvironmentSetupTest extends TestCase
             'address' => 'House 1',
         ])->assertRedirect();
 
-        $order = Order::query()->where('customer_name', 'Mail Tester')->firstOrFail();
-
-        Mail::assertQueued(TemplatedMail::class, fn (TemplatedMail $mail): bool => $mail->hasTo('buyer@example.com')
-            && str_contains($mail->body, 'Hi Mail Tester, order '.$order->number)
-            && $mail->afterCommit === true);
+        $this->assertNotNull(Order::query()->where('customer_name', 'Mail Tester')->first());
+        Mail::assertNothingSent();
     }
 
     public function test_admin_sender_settings_are_saved_and_applied_to_outgoing_mail(): void

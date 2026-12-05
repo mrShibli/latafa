@@ -12,10 +12,11 @@
 
 @push('meta')
     <x-seo.meta
-        title="{{ $page?->t('meta_title', $page?->t('title', 'Size Guide & Custom Stitching')) ?? 'Size Guide & Custom Stitching' }}"
-        description="{{ $page?->t('meta_description', locale_is_bn() ? 'লাতাফা সাইজ চার্ট ও কাস্টম স্টিচিং গাইড।' : 'Latafa size chart and custom stitching guide for ethnic wear in Bangladesh.') ?? (locale_is_bn() ? 'লাতাফা সাইজ চার্ট ও কাস্টম স্টিচিং গাইড।' : 'Latafa size chart and custom stitching guide for ethnic wear in Bangladesh.') }}"
+        :title="page_seo_title($page, locale_is_bn() ? 'সাইজ গাইড ও কাস্টম স্টিচিং' : 'Size Guide & Custom Stitching')"
+        :description="page_seo_description($page, locale_is_bn() ? 'লাতাফা সাইজ চার্ট ও কাস্টম স্টিচিং গাইড।' : 'Latafa size chart and custom stitching guide for ethnic wear in Bangladesh.')"
         :canonical="$page?->resolvedCanonical($sizeGuideUrl) ?? $sizeGuideUrl"
         :hreflang-from="$sizeGuideUrl"
+        :image="media_url($page?->og_image)"
         :robots="$page?->robotsMeta() ?? 'index,follow'"
     />
 @endpush

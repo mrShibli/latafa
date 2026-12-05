@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ContactMessages\Support;
 
 use App\Models\ContactMessage;
+use App\Models\Setting;
 use App\Services\InboxService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -13,6 +14,29 @@ use Illuminate\Support\Js;
 
 class InboxActions
 {
+    public static function emailStaff(): Action
+    {
+        return Action::make('emailStaff')
+            ->label('Email staff')
+            ->icon(Heroicon::OutlinedPaperAirplane)
+            ->color('gray')
+            ->requiresConfirmation()
+            ->modalHeading('Forward to staff alert email')
+            ->modalDescription(fn (): string => Setting::staffAlertEmail()
+                ? 'Send this message to '.Setting::staffAlertEmail().'.'
+                : 'Set a staff alert email under System → Email first.')
+            ->disabled(fn (): bool => Setting::staffAlertEmail() === null)
+            ->action(function (ContactMessage $record): void {
+                if (! app(InboxService::class)->emailStaff($record)) {
+                    Notification::make()->title('No staff alert email')->warning()->send();
+
+                    return;
+                }
+
+                Notification::make()->title('Forwarded to staff email')->success()->send();
+            });
+    }
+
     public static function replyByEmail(): Action
     {
         return Action::make('replyEmail')
@@ -109,6 +133,7 @@ class InboxActions
                 Select::make('assigned_to')
                     ->label('Staff member')
                     ->options(fn (): array => app(InboxService::class)->staffRecipients()->pluck('name', 'id')->all())
+                    ->searchable()
                     ->placeholder('Nobody'),
             ])
             ->action(function (ContactMessage $record, array $data): void {

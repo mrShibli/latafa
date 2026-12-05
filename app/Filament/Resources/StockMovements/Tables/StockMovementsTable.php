@@ -75,7 +75,7 @@ class StockMovementsTable
                         filled($data['until'] ?? null) ? 'Until '.$data['until'] : null,
                     ]))),
                 SelectFilter::make('type')->options(StockMovementType::options())->multiple(),
-                SelectFilter::make('product')->relationship('product', 'name')->searchable()->visible($showProduct),
+                SelectFilter::make('product')->relationship('product', 'name')->searchable()->preload()->visible($showProduct),
                 SelectFilter::make('user')->label('Staff')->relationship('user', 'name', fn (Builder $query) => $query->whereNotNull('role'))->searchable()->preload(),
                 Filter::make('order')
                     ->schema([TextInput::make('number')->label('Order number')])

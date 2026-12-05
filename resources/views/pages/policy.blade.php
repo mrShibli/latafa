@@ -7,11 +7,11 @@
     $sections = $page?->section('body')['sections'] ?? null;
     $policyUrl = localized_route('policies.show', $slug);
     $canonicalUrl = $page?->resolvedCanonical($policyUrl) ?? $policyUrl;
-    $policyTitle = $page?->t('meta_title', $title) ?: $title;
-    $policyDescription = $page?->t(
-        'meta_description',
+    $policyTitle = page_seo_title($page, $title);
+    $policyDescription = page_seo_description(
+        $page,
         brand_name().' '.$title.' — clear policies for Bangladesh shoppers.'
-    ) ?: brand_name().' '.$title.' — clear policies for Bangladesh shoppers.';
+    );
     $policyRobots = $page?->robotsMeta() ?? 'index,follow';
 @endphp
 
@@ -21,7 +21,7 @@
         :description="$policyDescription"
         :canonical="$canonicalUrl"
         :hreflang-from="$policyUrl"
-        :image="$page?->og_image ? media_url($page->og_image) : null"
+        :image="media_url($page?->og_image)"
         :robots="$policyRobots"
     />
 @endpush

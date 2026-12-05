@@ -18,16 +18,17 @@
 
     $brand = trim((string) ($siteSettings['brand_name'] ?? 'Latafa'));
     $brandLabel = $brand !== '' ? $brand : 'Latafa';
-    $titleText = trim((string) $title);
+    // Decode once so title="{{ ... }}" (double-escaped props) still render as real apostrophes.
+    $titleText = trim(html_entity_decode((string) $title, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     $suffix = ' | '.$brandLabel;
     $pageTitle = \Illuminate\Support\Str::endsWith(\Illuminate\Support\Str::lower($titleText), \Illuminate\Support\Str::lower($brandLabel))
         ? $titleText
         : $titleText.$suffix;
 
     $canonicalUrl = $canonical ?? url()->current();
-    $descriptionText = trim((string) ($description ?? ''));
+    $descriptionText = trim(html_entity_decode((string) ($description ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     if ($descriptionText === '') {
-        $descriptionText = trim((string) ($seoSettings['default_meta_description'] ?? ''));
+        $descriptionText = trim(html_entity_decode((string) ($seoSettings['default_meta_description'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     $defaultOg = $seoSettings['default_og'] ?? null;

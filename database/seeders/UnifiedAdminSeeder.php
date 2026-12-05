@@ -80,15 +80,69 @@ class UnifiedAdminSeeder extends Seeder
             'policy-terms' => ['Terms & Conditions', 'শর্তাবলি'],
         ];
 
+        $pageMeta = [
+            'home' => [
+                'meta_title' => 'Premium ethnic and festive fashion for women',
+                'meta_title_bn' => 'প্রিমিয়াম উইমেনস এথনিক ও ফেস্টিভ ফ্যাশন',
+                'meta_description' => 'Shop Latafa ethnic and festive wear designed in Bangladesh. Premium fabrics, thoughtful silhouettes, and fair pricing.',
+                'meta_description_bn' => 'বাংলাদেশে ডিজাইন করা লাতাফা এথনিক ও ফেস্টিভ ওয়্যার। প্রিমিয়াম ফ্যাব্রিক, কেয়ারফুল সিলুয়েট ও ন্যায্য দাম।',
+            ],
+            'about' => [
+                'meta_title' => 'About Latafa',
+                'meta_title_bn' => 'লাতাফা সম্পর্কে',
+                'meta_description' => 'Latafa designs premium ethnic and festive collections in Bangladesh — distinct design, honest fabric, fair price.',
+                'meta_description_bn' => 'লাতাফা বাংলাদেশে প্রিমিয়াম এথনিক ও ফেস্টিভ কালেকশন ডিজাইন করে — স্বতন্ত্র ডিজাইন, মানসম্মত ফ্যাব্রিক, ন্যায্য দাম।',
+            ],
+            'contact' => [
+                'meta_title' => 'Contact & Concierge',
+                'meta_title_bn' => 'যোগাযোগ ও কনসিয়ার্জ',
+                'meta_description' => 'WhatsApp concierge, customer care, and studio hours for Latafa Bangladesh.',
+                'meta_description_bn' => 'লাতাফা বাংলাদেশের হোয়াটসঅ্যাপ কনসিয়ার্জ, কাস্টমার কেয়ার ও স্টুডিও সময়।',
+            ],
+            'size-guide' => [
+                'meta_title' => 'Size Guide & Custom Stitching',
+                'meta_title_bn' => 'সাইজ গাইড ও কাস্টম স্টিচিং',
+                'meta_description' => 'Latafa size chart and custom stitching guide for ethnic wear in Bangladesh.',
+                'meta_description_bn' => 'লাতাফা সাইজ চার্ট ও কাস্টম স্টিচিং গাইড।',
+            ],
+            'faq' => [
+                'meta_title' => 'FAQ',
+                'meta_title_bn' => 'প্রশ্নোত্তর',
+                'meta_description' => 'Frequently asked questions about Latafa orders, stitching, and delivery.',
+                'meta_description_bn' => 'লাতাফা অর্ডার, স্টিচিং ও ডেলিভারি নিয়ে প্রায় জিজ্ঞাসিত প্রশ্ন।',
+            ],
+            'wholesale' => [
+                'meta_title' => 'Wholesale',
+                'meta_title_bn' => 'হোলসেল',
+                'meta_description' => 'Wholesale partnership with Latafa for boutiques and retailers in Bangladesh.',
+                'meta_description_bn' => 'বাংলাদেশের বাটিক ও রিটেইলারদের জন্য লাতাফা হোলসেল পার্টনারশিপ।',
+            ],
+            'policy-delivery-returns' => [
+                'meta_description' => 'Latafa shipping rates, COD, open-box inspection, exchanges, and returns for Bangladesh shoppers.',
+                'meta_description_bn' => 'লাতাফার শিপিং রেট, সিওডি, ওপেন-বক্স ইন্সপেকশন, এক্সচেঞ্জ ও রিটার্ন নীতি।',
+            ],
+            'policy-privacy' => [
+                'meta_description' => 'How Latafa collects, uses, and protects your personal data.',
+                'meta_description_bn' => 'লাতাফা কীভাবে আপনার ব্যক্তিগত তথ্য সংগ্রহ, ব্যবহার ও সুরক্ষা করে।',
+            ],
+            'policy-terms' => [
+                'meta_description' => 'Latafa terms for orders, custom stitching, pricing, and liability.',
+                'meta_description_bn' => 'অর্ডার, কাস্টম স্টিচিং, মূল্য ও দায়বদ্ধতা সংক্রান্ত লাতাফার শর্তাবলি।',
+            ],
+        ];
+
         foreach ($pages as $slug => [$title, $titleBn]) {
+            $meta = $pageMeta[$slug] ?? [];
             $page = Page::query()->updateOrCreate(
                 ['slug' => $slug],
                 [
                     'title' => $title,
                     'title_bn' => $titleBn,
                     'is_published' => true,
-                    'meta_title' => $title,
-                    'meta_title_bn' => $titleBn,
+                    'meta_title' => $meta['meta_title'] ?? $title,
+                    'meta_title_bn' => $meta['meta_title_bn'] ?? $titleBn,
+                    'meta_description' => $meta['meta_description'] ?? null,
+                    'meta_description_bn' => $meta['meta_description_bn'] ?? null,
                 ]
             );
 
@@ -98,8 +152,9 @@ class UnifiedAdminSeeder extends Seeder
                     [
                         'sort_order' => 1,
                         'is_visible' => true,
+                        'type' => 'hero',
                         'content' => [
-                            'eyebrow' => 'Women\'s fashion · Designed in Bangladesh',
+                            'eyebrow' => 'Womens fashion · Designed in Bangladesh',
                             'eyebrow_bn' => 'উইমেনস ফ্যাশন · বাংলাদেশে ডিজাইন',
                             'title' => 'LATAFA',
                             'title_bn' => 'LATAFA',
@@ -140,7 +195,7 @@ class UnifiedAdminSeeder extends Seeder
                             'eyebrow_bn' => 'আমাদের পরিচয়',
                             'title' => 'Distinct design, honest fabric, fair price.',
                             'title_bn' => 'স্বতন্ত্র ডিজাইন, মানসম্মত ফ্যাব্রিক, ন্যায্য দাম।',
-                            'body' => 'Latafa is a women\'s fashion brand. We design, source, and make premium ethnic and festive collections in Bangladesh.',
+                            'body' => 'Latafa is a fashion brand for women. We design, source, and make premium ethnic and festive collections in Bangladesh.',
                             'body_bn' => 'লাতাফা একটি উইমেনস ফ্যাশন ব্র্যান্ড। আমরা বাংলাদেশেই ডিজাইন, সোর্সিং ও তৈরির মাধ্যমে প্রিমিয়াম এথনিক ও ফেস্টিভ কালেকশন গড়ে তুলি।',
                         ],
                     ]
@@ -199,10 +254,6 @@ class UnifiedAdminSeeder extends Seeder
                         ],
                     ]
                 );
-                $page->update([
-                    'meta_description' => 'Wholesale partnership with Latafa for boutiques and retailers in Bangladesh.',
-                    'meta_description_bn' => 'বাংলাদেশের বাটিক ও রিটেইলারদের জন্য লাতাফা হোলসেল পার্টনারশিপ।',
-                ]);
             }
 
             if (str_starts_with($slug, 'policy-')) {
@@ -262,6 +313,14 @@ class UnifiedAdminSeeder extends Seeder
             'email' => 'hello@latafa.com',
             'hours' => 'Sat–Thu · 11:00 AM – 7:00 PM',
             'copyright' => '© '.date('Y').' Latafa. All rights reserved.',
+        ]);
+
+        Setting::setMany('seo', [
+            'default_meta_title' => 'Premium ethnic and festive fashion for women',
+            'default_meta_title_bn' => 'প্রিমিয়াম উইমেনস এথনিক ও ফেস্টিভ ফ্যাশন',
+            'default_meta_description' => 'Latafa is a Bangladesh-designed ethnic and festive fashion brand for women. Design, fabric quality, and fair price in balance.',
+            'default_meta_description_bn' => 'লাতাফা বাংলাদেশে ডিজাইন করা উইমেনস এথনিক ও ফেস্টিভ ফ্যাশন ব্র্যান্ড। ডিজাইন, ফ্যাব্রিক ও ন্যায্য দামের ভারসাম্য।',
+            'organization_name' => 'Latafa',
         ]);
 
         if (Setting::getValue(SiteNavigation::SETTING_GROUP, 'footer') === null) {

@@ -14,11 +14,11 @@
 
 @push('meta')
     <x-seo.meta
-        title="{{ $page?->t('meta_title', $page?->t('title', locale_is_bn() ? 'লাতাফা সম্পর্কে' : 'About Latafa')) }}"
-        description="{{ $page?->t('meta_description', locale_is_bn() ? 'লাতাফা বাংলাদেশে ডিজাইন করা উইমেনস এথনিক ও ফেস্টিভ ফ্যাশন ব্র্যান্ড। ডিজাইন, ফ্যাব্রিক ও ন্যায্য দামের ভারসাম্য।' : 'Latafa is a Bangladesh-designed women\'s ethnic and festive fashion brand. Design, fabric, and fair price in balance.') }}"
+        :title="page_seo_title($page, locale_is_bn() ? 'লাতাফা সম্পর্কে' : 'About Latafa')"
+        :description="page_seo_description($page, locale_is_bn() ? 'লাতাফা বাংলাদেশে ডিজাইন করা উইমেনস এথনিক ও ফেস্টিভ ফ্যাশন ব্র্যান্ড। ডিজাইন, ফ্যাব্রিক ও ন্যায্য দামের ভারসাম্য।' : 'Latafa is a Bangladesh-designed ethnic and festive fashion brand for women. Design, fabric, and fair price in balance.')"
         :canonical="$page?->resolvedCanonical($aboutUrl) ?? $aboutUrl"
         :hreflang-from="$aboutUrl"
-        :image="media_url($blockEdit['image'] ?? null) ?? '/images/lookbook/hero.webp'"
+        :image="media_url($page?->og_image) ?? media_url($blockEdit['image'] ?? null) ?? '/images/lookbook/hero.webp'"
         :robots="$page?->robotsMeta() ?? 'index,follow'"
     />
 @endpush

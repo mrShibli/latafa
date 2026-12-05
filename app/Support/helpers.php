@@ -112,6 +112,68 @@ if (! function_exists('brand_name')) {
     }
 }
 
+if (! function_exists('seo_default_title')) {
+    function seo_default_title(?string $fallback = null): string
+    {
+        $fromSettings = localized(
+            (string) Setting::getValue('seo', 'default_meta_title', ''),
+            (string) Setting::getValue('seo', 'default_meta_title_bn', '')
+        );
+
+        if ($fromSettings !== '') {
+            return $fromSettings;
+        }
+
+        return $fallback ?? brand_name();
+    }
+}
+
+if (! function_exists('seo_default_description')) {
+    function seo_default_description(?string $fallback = null): string
+    {
+        $fromSettings = localized(
+            (string) Setting::getValue('seo', 'default_meta_description', ''),
+            (string) Setting::getValue('seo', 'default_meta_description_bn', '')
+        );
+
+        if ($fromSettings !== '') {
+            return $fromSettings;
+        }
+
+        return $fallback ?? '';
+    }
+}
+
+if (! function_exists('page_seo_title')) {
+    function page_seo_title(?\App\Models\Page $page = null, ?string $fallback = null): string
+    {
+        if ($page) {
+            $title = $page->seoTitle($fallback);
+
+            if ($title !== '') {
+                return $title;
+            }
+        }
+
+        return seo_default_title($fallback);
+    }
+}
+
+if (! function_exists('page_seo_description')) {
+    function page_seo_description(?\App\Models\Page $page = null, ?string $fallback = null): string
+    {
+        if ($page) {
+            $description = $page->seoDescription();
+
+            if ($description !== '') {
+                return $description;
+            }
+        }
+
+        return seo_default_description($fallback);
+    }
+}
+
 if (! function_exists('brand_logo_data_uri')) {
     /**
      * DomPDF-safe logo as a data URI (remote/R2 files are copied locally first).

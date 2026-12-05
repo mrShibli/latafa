@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\Pages\PageResource;
 use App\Filament\Resources\Redirects\RedirectResource;
 use App\Http\Controllers\SeoController;
 use App\Models\NotFoundHit;
@@ -64,7 +65,10 @@ class ManageSeoSettings extends Page
 
         return [
             'default_og' => $seo['default_og'] ?? null,
+            'default_meta_title' => $seo['default_meta_title'] ?? '',
+            'default_meta_title_bn' => $seo['default_meta_title_bn'] ?? '',
             'default_meta_description' => $seo['default_meta_description'] ?? '',
+            'default_meta_description_bn' => $seo['default_meta_description_bn'] ?? '',
             'organization_name' => $seo['organization_name'] ?? '',
             'organization_logo' => $seo['organization_logo'] ?? null,
             'google_site_verification' => $seo['google_site_verification'] ?? '',
@@ -114,17 +118,30 @@ class ManageSeoSettings extends Page
                         ->label('Recent 404 paths')
                         ->content(new HtmlString($notFound !== '' ? $notFound : 'No 404 hits recorded yet.')),
                 ]),
-            Section::make('Search engines')
+            Section::make('Site-wide defaults')
+                ->description(new HtmlString(
+                    'Used when a CMS page has empty meta fields. Per-page titles and descriptions are edited under '
+                    .'<a class="underline" href="'.e(PageResource::getUrl()).'">Pages</a>.'
+                ))
                 ->schema([
                     FileUpload::make('default_og')
                         ->label('Default share image')
                         ->image()
                         ->directory('seo')
-                        ->helperText(ImageUploadHints::defaultOpenGraph()),
-                    TextInput::make('default_meta_description')
-                        ->label('Default meta description')
-                        ->helperText('Fallback when a page has no description.')
+                        ->helperText(ImageUploadHints::defaultOpenGraph())
                         ->columnSpanFull(),
+                    TextInput::make('default_meta_title')
+                        ->label('Default meta title (EN)')
+                        ->helperText('Fallback tab title when a page has no meta title.'),
+                    TextInput::make('default_meta_title_bn')
+                        ->label('Default meta title (BN)'),
+                    Textarea::make('default_meta_description')
+                        ->label('Default meta description (EN)')
+                        ->rows(3)
+                        ->helperText('Fallback when a page has no description.'),
+                    Textarea::make('default_meta_description_bn')
+                        ->label('Default meta description (BN)')
+                        ->rows(3),
                     TextInput::make('organization_name')
                         ->label('Organization name')
                         ->helperText('Used in Organization JSON-LD. Defaults to brand name.'),
@@ -200,7 +217,10 @@ class ManageSeoSettings extends Page
 
         Setting::setMany('seo', [
             'default_og' => media_setting_path($data['default_og'] ?? null),
+            'default_meta_title' => $data['default_meta_title'] ?? '',
+            'default_meta_title_bn' => $data['default_meta_title_bn'] ?? '',
             'default_meta_description' => $data['default_meta_description'] ?? '',
+            'default_meta_description_bn' => $data['default_meta_description_bn'] ?? '',
             'organization_name' => $data['organization_name'] ?? '',
             'organization_logo' => media_setting_path($data['organization_logo'] ?? null),
             'google_site_verification' => $data['google_site_verification'] ?? '',

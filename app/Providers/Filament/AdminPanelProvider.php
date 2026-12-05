@@ -14,10 +14,12 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Forms\Components\Select;
 use Filament\Pages\BasePage;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
@@ -117,6 +119,10 @@ class AdminPanelProvider extends PanelProvider
     public function boot(): void
     {
         BasePage::stickyFormActions();
+
+        // Searchable selects load every option on open (scroll + filter), not only after typing.
+        Select::configureUsing(fn (Select $select): Select => $select->preload());
+        SelectFilter::configureUsing(fn (SelectFilter $filter): SelectFilter => $filter->preload());
 
         Table::configureUsing(fn (Table $table): Table => $table
             ->stackedOnMobile()

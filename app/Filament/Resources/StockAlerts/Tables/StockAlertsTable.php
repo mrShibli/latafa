@@ -88,7 +88,7 @@ class StockAlertsTable
                     ->modalDescription(fn (StockAlert $record): string => app(StockAlertNotifier::class)->render($record, 'email_subject'))
                     ->action(function (StockAlert $record): void {
                         app(StockAlertNotifier::class)->sendEmail($record);
-                        Notification::make()->title('Email queued to '.$record->email)->success()->send();
+                        Notification::make()->title('Email sent to '.$record->email)->success()->send();
                     }),
                 Action::make('openWhatsapp')
                     ->label('Open WhatsApp')
@@ -144,7 +144,7 @@ class StockAlertsTable
                                 ->filter(fn (StockAlert $alert): bool => $notifier->sendEmail($alert))
                                 ->count();
                             Notification::make()
-                                ->title("{$sent} email(s) queued")
+                                ->title("{$sent} email(s) sent")
                                 ->body($sent < $records->count() ? 'Skipped: no email, unsubscribed, or product still out of stock.' : null)
                                 ->success()
                                 ->send();

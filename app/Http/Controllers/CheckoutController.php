@@ -11,7 +11,6 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Services\InventoryService;
 use App\Services\MetaPixel;
-use App\Services\OrderNotifier;
 use App\Support\BangladeshDistricts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -202,7 +201,6 @@ class CheckoutController extends Controller
 
         session()->forget('cart');
         $order->load('items');
-        OrderNotifier::send($order, 'notify_order_placed');
 
         $eventId = MetaPixel::eventId();
         MetaPixel::sendCapi('Purchase', [

@@ -49,44 +49,46 @@ class StockAlertWorkflowTest extends TestCase
         $this->assertSame(StockAlert::STATUS_WAITING, StockAlert::query()->firstOrFail()->status);
     }
 
-    public function test_automatic_mode_emails_customers_with_email_and_queues_phone_only_ones(): void
+    public function test_restock_moves_waiting_alerts_to_ready_without_emailing(): void
     {
         Mail::fake();
-        Setting::setValue('stock_alerts', 'mode', StockAlertNotifier::MODE_AUTOMATIC);
         $withEmail = $this->alert(['email' => 'buyer@example.com', 'phone' => '01711111111', 'name' => 'Ayesha', 'locale' => 'en']);
         $phoneOnly = $this->alert(['phone' => '01822222222']);
 
         app(InventoryService::class)->stockIn($this->product, 5, null, 'Restock');
 
-        Mail::assertQueued(TemplatedMail::class, fn (TemplatedMail $mail): bool => $mail->hasTo('buyer@example.com')
-            && $mail->mailSubject === $this->product->name.' is back in stock'
-            && str_contains($mail->body, 'Hi Ayesha')
-            && str_contains((string) $mail->footerNote, route('stock-alerts.unsubscribe', $withEmail->token)));
-        Mail::assertQueuedCount(1);
-
-        $this->assertSame(StockAlert::STATUS_DONE, $withEmail->fresh()->status);
-        $this->assertNotNull($withEmail->fresh()->email_sent_at);
+        Mail::assertNothingSent();
+        $this->assertSame(StockAlert::STATUS_READY, $withEmail->fresh()->status);
+        $this->assertNull($withEmail->fresh()->email_sent_at);
         $this->assertSame(StockAlert::STATUS_READY, $phoneOnly->fresh()->status);
     }
 
-    public function test_manual_mode_sends_nothing_until_staff_send(): void
+    public function test_staff_send_email_sends_immediately(): void
     {
         Mail::fake();
-        Setting::setValue('stock_alerts', 'mode', StockAlertNotifier::MODE_MANUAL);
-        $alert = $this->alert(['email' => 'buyer@example.com']);
+        $alert = $this->alert(['email' => 'buyer@example.com', 'name' => 'Ayesha', 'locale' => 'en']);
 
         app(InventoryService::class)->stockIn($this->product, 5, null, 'Restock');
 
-        Mail::assertNothingQueued();
+        Mail::assertNothingSent();
         $this->assertSame(StockAlert::STATUS_READY, $alert->fresh()->status);
 
         $this->actingAs($this->admin);
-        Livewire::test(ListStockAlerts::class)
-            ->callAction(TestAction::make('sendEmail')->table($alert->fresh()));
+        $this->assertTrue(app(StockAlertNotifier::class)->sendEmail($alert->fresh()->load('product')));
 
-        Mail::assertQueued(TemplatedMail::class, fn (TemplatedMail $mail): bool => $mail->hasTo('buyer@example.com'));
+        Mail::assertSent(TemplatedMail::class, fn (TemplatedMail $mail): bool => $mail->hasTo('buyer@example.com')
+            && $mail->mailSubject === $this->product->name.' is back in stock'
+            && str_contains($mail->body, 'Hi Ayesha')
+            && str_contains((string) $mail->footerNote, route('stock-alerts.unsubscribe', $alert->token)));
         $this->assertSame(StockAlert::STATUS_DONE, $alert->fresh()->status);
         $this->assertSame($this->admin->id, $alert->fresh()->handled_by);
+
+        $ready = $this->alert(['email' => 'second@example.com', 'status' => StockAlert::STATUS_READY]);
+        Livewire::test(ListStockAlerts::class)
+            ->set('activeTab', StockAlert::STATUS_READY)
+            ->callAction(TestAction::make('sendEmail')->table($ready))
+            ->assertNotified();
+        $this->assertSame(StockAlert::STATUS_DONE, $ready->fresh()->status);
     }
 
     public function test_templates_render_placeholders_in_the_customers_language(): void
@@ -135,7 +137,7 @@ class StockAlertWorkflowTest extends TestCase
         $this->assertNotNull($alert->fresh()->unsubscribed_at);
 
         app(InventoryService::class)->stockIn($this->product, 2, null, 'Restock');
-        Mail::assertNothingQueued();
+        Mail::assertNothingSent();
     }
 
     public function test_staff_can_add_an_alert_for_a_phone_call_customer(): void
