@@ -14,6 +14,7 @@ use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,6 +27,16 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Shared hosting rewrites into /public, which makes SCRIPT_NAME
+        // `/public/index.php` and Laravel generate `/public/...` URLs.
+        $appUrl = rtrim((string) config('app.url'), '/');
+        if ($appUrl !== '') {
+            URL::forceRootUrl($appUrl);
+        }
+        if (str_starts_with($appUrl, 'https://')) {
+            URL::forceScheme('https');
+        }
+
         $this->configureRateLimiting();
         $this->applyMailSettings();
         $this->configureMediaStorage();
