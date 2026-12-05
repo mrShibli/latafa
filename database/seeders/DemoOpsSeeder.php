@@ -511,7 +511,7 @@ class DemoOpsSeeder extends Seeder
 
         Setting::setMany('seo', [
             'default_og' => '/images/lookbook/hero.webp',
-            'pixel_id' => '000000000000000',
+            'pixel_id' => '3183949858469659',
             'capi_token' => '',
             'capi_test_code' => 'TEST12345',
             'catalog_feed_enabled' => true,

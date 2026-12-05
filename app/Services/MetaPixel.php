@@ -10,9 +10,24 @@ class MetaPixel
 {
     public static function pixelId(): ?string
     {
-        $id = Setting::getValue('seo', 'pixel_id');
+        $id = self::normalizeId(Setting::getValue('seo', 'pixel_id'));
 
-        return $id ? (string) $id : null;
+        return $id ?? self::normalizeId(config('services.facebook.pixel_id', '3183949858469659'));
+    }
+
+    private static function normalizeId(mixed $id): ?string
+    {
+        if (! is_scalar($id)) {
+            return null;
+        }
+
+        $id = trim((string) $id);
+
+        if ($id === '' || preg_match('/^0+$/', $id) === 1) {
+            return null;
+        }
+
+        return $id;
     }
 
     public static function eventId(): string
