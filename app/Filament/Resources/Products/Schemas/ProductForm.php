@@ -11,6 +11,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
@@ -107,35 +108,47 @@ class ProductForm
 
                         Tab::make('Catalog PDF')
                             ->schema([
-                                ImageUploadPresets::catalogPage(
-                                    FileUpload::make('catalog_images')
-                                        ->label('Catalog pages (images)')
-                                        ->multiple()
-                                        ->reorderable()
-                                        ->directory('products/catalog-pages')
-                                        ->columnSpanFull(),
-                                ),
-                                FileUpload::make('catalog_pdf')
-                                    ->label('Catalog PDF packet')
-                                    ->acceptedFileTypes(['application/pdf'])
-                                    ->directory('catalogs')
-                                    ->maxSize(307200)
-                                    ->helperText('Shown on the product page as scrollable catalog pages (like images), loaded page-by-page. Prefer under ~15 MB for fast browsing; up to 300 MB allowed.')
-                                    ->columnSpanFull(),
-                                Toggle::make('show_catalog_pdf_preview')
-                                    ->label('Show catalog scroll from PDF')
-                                    ->default(true)
-                                    ->helperText('When on, each PDF page appears below the image gallery as a full-width scroll stack — same feel as catalog images, not an iframe.')
-                                    ->columnSpanFull(),
-                                Toggle::make('rebuild_catalog_from_images')
-                                    ->label('Rebuild PDF from catalog images on save')
-                                    ->default(true)
-                                    ->dehydrated(false)
-                                    ->helperText('When on, saving regenerates catalog PDF from the image pages above.'),
-                                Toggle::make('build_catalog_from_cover')
-                                    ->label('If no catalog images, build PDF from cover photo')
-                                    ->default(false)
-                                    ->dehydrated(false),
+                                Section::make('Page images')
+                                    ->description('Optional lookbook pages. Shown as a tidy grid here; on the storefront they scroll like a catalog.')
+                                    ->schema([
+                                        ImageUploadPresets::catalogPage(
+                                            FileUpload::make('catalog_images')
+                                                ->hiddenLabel()
+                                                ->multiple()
+                                                ->reorderable()
+                                                ->directory('products/catalog-pages')
+                                                ->columnSpanFull(),
+                                        ),
+                                    ]),
+                                Section::make('PDF file')
+                                    ->description('Upload a finished catalog PDF. Prefer under ~15 MB for fast page-by-page preview (max 300 MB).')
+                                    ->schema([
+                                        FileUpload::make('catalog_pdf')
+                                            ->hiddenLabel()
+                                            ->acceptedFileTypes(['application/pdf'])
+                                            ->directory('catalogs')
+                                            ->maxSize(307200)
+                                            ->panelLayout('compact')
+                                            ->columnSpanFull(),
+                                        Toggle::make('show_catalog_pdf_preview')
+                                            ->label('Show catalog scroll from PDF on the product page')
+                                            ->default(true)
+                                            ->helperText('Each PDF page stacks below the image gallery — same scroll feel as images, loaded as you scroll.'),
+                                    ]),
+                                Section::make('Auto-build options')
+                                    ->description('Only needed if you want the system to generate a PDF from images on save.')
+                                    ->collapsed()
+                                    ->schema([
+                                        Toggle::make('rebuild_catalog_from_images')
+                                            ->label('Rebuild PDF from page images on save')
+                                            ->default(false)
+                                            ->dehydrated(false)
+                                            ->helperText('When on, saving regenerates catalog PDF from the page images above (overwrites the PDF file).'),
+                                        Toggle::make('build_catalog_from_cover')
+                                            ->label('If no page images, build PDF from cover photo')
+                                            ->default(false)
+                                            ->dehydrated(false),
+                                    ]),
                             ]),
 
                         Tab::make('Pricing')

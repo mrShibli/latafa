@@ -24,7 +24,7 @@ class CreateProduct extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $this->catalogOptions = [
-            'rebuild' => (bool) ($this->data['rebuild_catalog_from_images'] ?? true),
+            'rebuild' => (bool) ($this->data['rebuild_catalog_from_images'] ?? false),
             'from_cover' => (bool) ($this->data['build_catalog_from_cover'] ?? false),
         ];
 

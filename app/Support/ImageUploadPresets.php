@@ -15,6 +15,22 @@ class ImageUploadPresets
      */
     public static function productPortrait(FileUpload $upload, ?string $hint = null): FileUpload
     {
+        // Multi-image fields need a grid — panelAspectRatio on the dropzone becomes a giant empty column.
+        if ($upload->isMultiple()) {
+            return $upload
+                ->image()
+                ->imageEditor()
+                ->imageAspectRatio('2:3')
+                ->imageEditorAspectRatioOptions(['2:3', null])
+                ->panelLayout('grid')
+                ->imagePreviewHeight('160px')
+                ->imageResizeMode('cover')
+                ->imageResizeTargetWidth('1600')
+                ->imageResizeTargetHeight('2400')
+                ->imageResizeUpscale(false)
+                ->helperText($hint ?? ImageUploadHints::productCover());
+        }
+
         return self::configure(
             $upload,
             ratio: '2:3',
@@ -22,24 +38,28 @@ class ImageUploadPresets
             height: 2400,
             previewHeight: '320px',
             hint: $hint ?? ImageUploadHints::productCover(),
-            openEditor: ! $upload->isMultiple(),
+            openEditor: true,
         );
     }
 
     /**
      * Catalog lookbook pages (A4-friendly portrait).
+     * Uses a grid panel — never panelAspectRatio on the whole dropzone (that makes a huge empty tall box for multi-upload).
      */
     public static function catalogPage(FileUpload $upload): FileUpload
     {
-        return self::configure(
-            $upload,
-            ratio: '2:3',
-            width: 1200,
-            height: 1800,
-            previewHeight: '280px',
-            hint: ImageUploadHints::catalogPages(),
-            openEditor: false,
-        );
+        return $upload
+            ->image()
+            ->imageEditor()
+            ->imageAspectRatio('2:3')
+            ->imageEditorAspectRatioOptions(['2:3', null])
+            ->panelLayout('grid')
+            ->imagePreviewHeight('160px')
+            ->imageResizeMode('cover')
+            ->imageResizeTargetWidth('1200')
+            ->imageResizeTargetHeight('1800')
+            ->imageResizeUpscale(false)
+            ->helperText(ImageUploadHints::catalogPages());
     }
 
     /**

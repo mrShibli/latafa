@@ -1,21 +1,24 @@
 @props([
     'url',
+    'downloadUrl' => null,
     'label' => null,
+    'standalone' => false,
 ])
 
 @php
     $label = $label ?: __('Catalog page');
+    $downloadUrl = $downloadUrl ?: $url;
 @endphp
 
 <div
-    {{ $attributes->class('mt-6 hairline-t pt-6') }}
+    {{ $attributes->class($standalone ? '' : 'mt-6 hairline-t pt-6') }}
     x-data="catalogPdfScroller({ url: @js($url), label: @js($label) })"
     x-init="init()"
 >
     <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
         <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Catalog') }}</p>
         <a
-            href="{{ $url }}"
+            href="{{ $downloadUrl }}"
             target="_blank"
             rel="noopener"
             class="text-xs uppercase tracking-eyebrow text-ink underline-offset-4 hover:underline"
@@ -40,11 +43,12 @@
         role="alert"
     >
         <p x-text="errorMessage"></p>
-        <a href="{{ $url }}" target="_blank" rel="noopener" class="mt-3 inline-block underline underline-offset-4">
+        <a href="{{ $downloadUrl }}" target="_blank" rel="noopener" class="mt-3 inline-block underline underline-offset-4">
             {{ __('Open / download PDF') }}
         </a>
     </div>
 
+    {{-- Stacked pages: website page scrolls; each canvas is just another section --}}
     <div
         x-ref="scroller"
         x-show="status === 'ready'"
@@ -75,7 +79,7 @@
                 >
                     {{ __('Page could not load') }}
                 </div>
-                <canvas class="block w-full bg-surface" x-show="!page.failed"></canvas>
+                <canvas class="block w-full bg-surface"></canvas>
             </div>
         </template>
     </div>

@@ -5,7 +5,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 /**
  * Renders a catalog PDF as stacked full-width page canvases (same scroll feel as image catalog).
- * Pages paint only when near the viewport so a large PDF does not decode all at once.
+ * The page itself scrolls — there is no iframe scrollbar. Pages paint as they near the viewport.
  *
  * @param {{ url: string, label?: string }} options
  */
@@ -19,7 +19,7 @@ export function createCatalogPdfScroller(options) {
         status: 'loading', // loading | ready | error
         errorMessage: '',
         pageCount: 0,
-        pages: [], // { num, width, height, rendered, rendering, failed }
+        pages: [],
         pdfDoc: null,
         observer: null,
         renderQueue: Promise.resolve(),
@@ -35,16 +35,7 @@ export function createCatalogPdfScroller(options) {
             }
 
             try {
-                const loadingTask = pdfjs.getDocument({
-                    url: this.url,
-                    // Stream + range when the host supports Accept-Ranges (progressive download).
-                    disableStream: false,
-                    disableAutoFetch: true,
-                    // Cap memory: don't preload the whole file into memory when possible.
-                    verbosity: 0,
-                });
-
-                this.pdfDoc = await loadingTask.promise;
+                this.pdfDoc = await this.openDocument(this.url);
                 this.pageCount = this.pdfDoc.numPages;
                 this.pages = Array.from({ length: this.pageCount }, (_, i) => ({
                     num: i + 1,
@@ -58,7 +49,6 @@ export function createCatalogPdfScroller(options) {
 
                 await this.$nextTick();
                 this.setupObserver();
-                // Warm the first page immediately so the fold isn't empty.
                 this.enqueueRender(1);
                 if (this.pageCount > 1) {
                     this.enqueueRender(2);
@@ -67,6 +57,33 @@ export function createCatalogPdfScroller(options) {
                 console.error('Catalog PDF failed to open', error);
                 this.status = 'error';
                 this.errorMessage = 'Could not open the catalog. Try Open / download PDF.';
+            }
+        },
+
+        /**
+         * Prefer streaming from a same-origin URL; fall back to fetching the whole file into memory
+         * when the host rejects range requests (common on some CDNs).
+         */
+        async openDocument(pdfUrl) {
+            try {
+                const task = pdfjs.getDocument({
+                    url: pdfUrl,
+                    withCredentials: false,
+                    disableStream: false,
+                    disableAutoFetch: false,
+                    verbosity: 0,
+                });
+
+                return await task.promise;
+            } catch (streamError) {
+                console.warn('Catalog PDF stream open failed, retrying as full download', streamError);
+                const response = await fetch(pdfUrl, { credentials: 'same-origin' });
+                if (! response.ok) {
+                    throw new Error(`Catalog HTTP ${response.status}`);
+                }
+                const data = new Uint8Array(await response.arrayBuffer());
+
+                return await pdfjs.getDocument({ data, verbosity: 0 }).promise;
             }
         },
 
@@ -92,7 +109,6 @@ export function createCatalogPdfScroller(options) {
                         const num = Number(entry.target.getAttribute('data-page'));
                         if (Number.isFinite(num) && num > 0) {
                             this.enqueueRender(num);
-                            // Prefetch the next page while this one is in view.
                             if (num < this.pageCount) {
                                 this.enqueueRender(num + 1);
                             }
@@ -101,7 +117,7 @@ export function createCatalogPdfScroller(options) {
                 },
                 {
                     root: null,
-                    rootMargin: '400px 0px',
+                    rootMargin: '500px 0px',
                     threshold: 0.01,
                 },
             );
@@ -120,9 +136,7 @@ export function createCatalogPdfScroller(options) {
             page.rendering = true;
             this.renderQueue = this.renderQueue
                 .then(() => this.renderPage(pageNum))
-                .catch(() => {
-                    // keep queue alive
-                });
+                .catch(() => {});
         },
 
         async renderPage(pageNum) {
@@ -152,7 +166,6 @@ export function createCatalogPdfScroller(options) {
                 }
 
                 const cssWidth = Math.max(host.clientWidth || 600, 320);
-                // Cap DPR so a 20-page catalog does not explode GPU memory on phones.
                 const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
                 const scale = (cssWidth / base.width) * dpr;
                 const viewport = pdfPage.getViewport({ scale });
@@ -161,6 +174,7 @@ export function createCatalogPdfScroller(options) {
                 canvas.height = Math.floor(viewport.height);
                 canvas.style.width = '100%';
                 canvas.style.height = 'auto';
+                canvas.style.display = 'block';
 
                 meta.width = Math.round(base.width);
                 meta.height = Math.round(base.height);
@@ -170,12 +184,12 @@ export function createCatalogPdfScroller(options) {
 
                 meta.rendered = true;
                 host.classList.add('is-rendered');
-                host.setAttribute('aria-busy', 'false');
+                host.removeAttribute('aria-busy');
             } catch (error) {
                 console.error(`Catalog page ${pageNum} failed`, error);
                 meta.failed = true;
                 const host = this.$refs.scroller?.querySelector(`[data-page="${pageNum}"]`);
-                host?.setAttribute('aria-busy', 'false');
+                host?.removeAttribute('aria-busy');
             } finally {
                 meta.rendering = false;
                 this.activeRenders = Math.max(0, this.activeRenders - 1);

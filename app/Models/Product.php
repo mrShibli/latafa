@@ -388,9 +388,21 @@ class Product extends Model
         return $this->mediaUrl($this->catalog_pdf);
     }
 
+    /**
+     * Same-origin URL for in-page PDF.js preview (not the raw R2/CDN link).
+     */
+    public function catalogPdfPreviewUrl(): ?string
+    {
+        if (! filled($this->catalog_pdf)) {
+            return null;
+        }
+
+        return localized_route('products.catalog-pdf', $this);
+    }
+
     public function shouldShowCatalogPdfPreview(): bool
     {
-        return (bool) $this->show_catalog_pdf_preview && filled($this->catalog_pdf) && $this->catalogPdfUrl();
+        return (bool) $this->show_catalog_pdf_preview && filled($this->catalog_pdf);
     }
 
     public function isLowStock(): bool

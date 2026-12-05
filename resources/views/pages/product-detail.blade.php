@@ -14,6 +14,9 @@
     }
     $cover = $product->coverUrl();
     $catalogPdf = $product->catalogPdfUrl();
+    $catalogPdfPreview = $product->shouldShowCatalogPdfPreview() ? $product->catalogPdfPreviewUrl() : null;
+    $hasImagePreview = $previewPages !== [];
+    $hasCatalogPdfPreview = filled($catalogPdfPreview);
     $seoTitle = $product->t('meta_title', $product->t('name'));
     $seoDescription = $product->t(
         'meta_description',
@@ -154,30 +157,39 @@
         }"
     >
         <div class="md:col-span-3">
-            {{-- Image scroll first; PDF pages render below as the same stacked catalog scroll --}}
-            <x-lightbox :images="$previewPages">
-                <div class="space-y-4">
-                    @foreach ($previewPages as $index => $image)
-                        <button
-                            type="button"
-                            class="block w-full overflow-hidden bg-surface"
-                            @click="show({{ $index }})"
-                        >
-                            <img
-                                src="{{ $image }}"
-                                alt="{{ $product->primary_image_alt ?: ($product->name.' catalog page '.($index + 1)) }}"
-                                width="1200"
-                                height="1800"
-                                loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
-                                class="aspect-[2/3] w-full object-cover"
+            {{-- Images (if any), then PDF pages as the same vertical web scroll — no iframe --}}
+            @if ($hasImagePreview)
+                <x-lightbox :images="$previewPages">
+                    <div class="space-y-4">
+                        @foreach ($previewPages as $index => $image)
+                            <button
+                                type="button"
+                                class="block w-full overflow-hidden bg-surface"
+                                @click="show({{ $index }})"
                             >
-                        </button>
-                    @endforeach
-                </div>
-            </x-lightbox>
+                                <img
+                                    src="{{ $image }}"
+                                    alt="{{ $product->primary_image_alt ?: ($product->name.' catalog page '.($index + 1)) }}"
+                                    width="1200"
+                                    height="1800"
+                                    loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
+                                    class="aspect-[2/3] w-full object-cover"
+                                >
+                            </button>
+                        @endforeach
+                    </div>
+                </x-lightbox>
+            @endif
 
-            @if ($product->shouldShowCatalogPdfPreview() && $catalogPdf)
-                <x-catalog-pdf-scroller :url="$catalogPdf" :label="$product->t('name').' '.__('page')" />
+            @if ($hasCatalogPdfPreview)
+                <x-catalog-pdf-scroller
+                    :url="$catalogPdfPreview"
+                    :download-url="$catalogPdf ?: $catalogPdfPreview"
+                    :label="$product->t('name').' '.__('page')"
+                    :standalone="! $hasImagePreview"
+                />
+            @elseif (! $hasImagePreview)
+                <div class="aspect-[2/3] w-full bg-surface"></div>
             @endif
         </div>
 
