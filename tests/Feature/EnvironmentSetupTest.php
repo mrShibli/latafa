@@ -79,6 +79,49 @@ class EnvironmentSetupTest extends TestCase
         $this->assertSame('care@latafa.test', (new TemplatedMail('Subject', 'Body'))->envelope()->replyTo[0]->address);
     }
 
+    public function test_admin_smtp_settings_override_env_mailer_when_enabled(): void
+    {
+        $this->actingAs(User::query()->where('email', 'admin@latafa.com')->firstOrFail());
+
+        config([
+            'mail.default' => 'log',
+            'mail.mailers.smtp.host' => '127.0.0.1',
+            'mail.mailers.smtp.port' => 2525,
+        ]);
+
+        Livewire::test(ManageEmailSettings::class)
+            ->fillForm([
+                'smtp_enabled' => true,
+                'smtp_host' => 'smtp.example.test',
+                'smtp_port' => 465,
+                'smtp_scheme' => 'smtps',
+                'smtp_username' => 'orders@latafa.test',
+                'smtp_password' => 'secret-pass',
+                'from_name' => 'Latafa',
+                'from_address' => 'orders@latafa.test',
+                'notify_order_placed' => 'Order {{order_number}} placed for {{customer_name}}.',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $this->assertSame('smtp', config('mail.default'));
+        $this->assertSame('smtp.example.test', config('mail.mailers.smtp.host'));
+        $this->assertSame(465, (int) config('mail.mailers.smtp.port'));
+        $this->assertSame('smtps', config('mail.mailers.smtp.scheme'));
+        $this->assertSame('orders@latafa.test', config('mail.mailers.smtp.username'));
+        $this->assertSame('secret-pass', config('mail.mailers.smtp.password'));
+        $this->assertSame(
+            'Order {{order_number}} placed for {{customer_name}}.',
+            Setting::getValue('notifications', 'notify_order_placed')
+        );
+
+        config(['mail.default' => 'log']);
+        (new AppServiceProvider($this->app))->boot();
+        $this->assertSame('smtp', config('mail.default'));
+        $this->assertSame('secret-pass', config('mail.mailers.smtp.password'));
+    }
+
     public function test_send_test_email_action_sends_immediately_to_the_given_address(): void
     {
         Mail::fake();

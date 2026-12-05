@@ -9,7 +9,6 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -21,6 +20,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\HtmlString;
 
 /**
  * @property-read Schema $form
@@ -48,7 +48,6 @@ class ManageSettings extends Page
     public function mount(): void
     {
         $general = Setting::group('general');
-        $notifications = Setting::group('notifications');
         $auth = Setting::group('auth');
 
         $this->form->fill([
@@ -64,10 +63,6 @@ class ManageSettings extends Page
             'instagram' => $general['instagram'] ?? '',
             'facebook' => $general['facebook'] ?? '',
             'maintenance' => $general['maintenance'] ?? false,
-            'notify_order_placed' => $notifications['notify_order_placed'] ?? 'Your Latafa order {{order_number}} has been received.',
-            'notify_shipped' => $notifications['notify_shipped'] ?? 'Your order {{order_number}} is on the way.',
-            'notify_delivered' => $notifications['notify_delivered'] ?? 'Your order {{order_number}} was delivered. Thank you.',
-            'notify_cancelled' => $notifications['notify_cancelled'] ?? 'Your order {{order_number}} was cancelled.',
             'google_login' => $auth['google_login'] ?? false,
             'facebook_login' => $auth['facebook_login'] ?? false,
         ]);
@@ -87,6 +82,8 @@ class ManageSettings extends Page
                     FileUpload::make('logo')
                         ->image()
                         ->directory('brand')
+                        ->imagePreviewHeight('80')
+                        ->maxSize(2048)
                         ->helperText(ImageUploadHints::logo()),
                     FileUpload::make('favicon')
                         ->image()
@@ -107,10 +104,12 @@ class ManageSettings extends Page
                         ->columnSpanFull(),
                 ])->columns(2),
                 Tab::make('Order messages')->schema([
-                    Textarea::make('notify_order_placed')->rows(3)->columnSpanFull(),
-                    Textarea::make('notify_shipped')->rows(3)->columnSpanFull(),
-                    Textarea::make('notify_delivered')->rows(3)->columnSpanFull(),
-                    Textarea::make('notify_cancelled')->rows(3)->columnSpanFull(),
+                    Placeholder::make('email_templates_moved')
+                        ->hiddenLabel()
+                        ->content(fn (): HtmlString => new HtmlString(
+                            'Order email templates and SMTP are managed under '
+                            .'<a class="underline" href="'.e(ManageEmailSettings::getUrl()).'">System → Email</a>.'
+                        )),
                 ]),
                 Tab::make('Customer sign-in')->schema([
                     Toggle::make('google_login')->helperText('Requires GOOGLE_CLIENT_ID / SECRET in .env'),
@@ -153,13 +152,6 @@ class ManageSettings extends Page
             'instagram' => $data['instagram'] ?? '',
             'facebook' => $data['facebook'] ?? '',
             'maintenance' => (bool) ($data['maintenance'] ?? false),
-        ]);
-
-        Setting::setMany('notifications', [
-            'notify_order_placed' => $data['notify_order_placed'] ?? '',
-            'notify_shipped' => $data['notify_shipped'] ?? '',
-            'notify_delivered' => $data['notify_delivered'] ?? '',
-            'notify_cancelled' => $data['notify_cancelled'] ?? '',
         ]);
 
         Setting::setMany('auth', [

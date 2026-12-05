@@ -48,12 +48,18 @@ class ProductForm
                                 Select::make('status')
                                     ->options([
                                         'draft' => 'Draft',
+                                        'upcoming' => 'Upcoming',
                                         'published' => 'Published',
                                         'archived' => 'Archived',
                                     ])
                                     ->required()
-                                    ->default('published'),
+                                    ->default('published')
+                                    ->live(),
                                 DateTimePicker::make('published_at'),
+                                DateTimePicker::make('expected_at')
+                                    ->label('Expected / launch date')
+                                    ->helperText('Shown on the storefront Coming soon page.')
+                                    ->visible(fn (callable $get): bool => $get('status') === 'upcoming'),
                                 Toggle::make('is_featured'),
                                 Toggle::make('is_bestseller'),
                                 Toggle::make('is_new'),

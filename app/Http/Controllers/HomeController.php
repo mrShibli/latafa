@@ -18,7 +18,7 @@ class HomeController extends Controller
             ->get();
 
         $products = Product::query()
-            ->published()
+            ->visibleOnStorefront()
             ->with('category')
             ->latest()
             ->take(8)

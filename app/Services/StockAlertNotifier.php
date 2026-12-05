@@ -123,6 +123,24 @@ class StockAlertNotifier
      */
     public function productBackInStock(Product $product): array
     {
+        return $this->releaseWaitingAlerts($product);
+    }
+
+    /**
+     * Called when an upcoming product is published and becomes available to buy.
+     *
+     * @return array{ready: int, emailed: int}
+     */
+    public function productBecameAvailable(Product $product): array
+    {
+        return $this->releaseWaitingAlerts($product);
+    }
+
+    /**
+     * @return array{ready: int, emailed: int}
+     */
+    protected function releaseWaitingAlerts(Product $product): array
+    {
         $alerts = StockAlert::query()
             ->where('product_id', $product->id)
             ->where('status', StockAlert::STATUS_WAITING)

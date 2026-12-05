@@ -24,7 +24,7 @@
             <x-brand-mark
                 as="p"
                 class="font-display text-3xl tracking-display text-ink"
-                img-class="h-10 w-auto max-w-[12rem] object-contain object-left"
+                img-class="h-9 w-auto max-w-[11rem] object-contain object-left"
             />
             <p class="mt-4 max-w-xs text-sm leading-relaxed text-muted">
                 {{ localized_content($footer, 'tagline') }}

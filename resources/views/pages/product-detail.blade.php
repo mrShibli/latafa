@@ -88,9 +88,11 @@
                     'url' => $productUrl,
                     'priceCurrency' => 'BDT',
                     'price' => $product->price_bdt,
-                    'availability' => $product->in_stock
-                        ? 'https://schema.org/InStock'
-                        : 'https://schema.org/OutOfStock',
+                    'availability' => $product->isUpcoming()
+                        ? 'https://schema.org/PreOrder'
+                        : ($product->in_stock
+                            ? 'https://schema.org/InStock'
+                            : 'https://schema.org/OutOfStock'),
                 ],
             ],
             [
@@ -203,7 +205,19 @@
                 <p class="mt-3 text-xs text-muted">{{ $product->fabric }}@if($product->subtitle) · {{ $product->subtitle }}@endif</p>
                 <p class="mt-5 text-lg font-medium" x-text="format(price)"></p>
 
-                @if ($product->is_stitched_available)
+                @if ($product->isUpcoming())
+                    <p class="mt-4 inline-flex border border-ink/15 px-3 py-1.5 text-[10px] uppercase tracking-eyebrow text-ink">
+                        {{ __('Coming soon') }}
+                    </p>
+                    @if ($product->expected_at)
+                        <p class="mt-3 text-sm text-muted">
+                            {{ __('Expected') }}:
+                            <span class="text-ink">{{ $product->expected_at->timezone(config('app.timezone'))->format('d M Y') }}</span>
+                        </p>
+                    @endif
+                @endif
+
+                @if (! $product->isUpcoming() && $product->is_stitched_available)
                     <div class="mt-10">
                         <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Stitching') }}</p>
                         <div class="mt-4 grid grid-cols-2 gap-3">
@@ -233,24 +247,42 @@
                     </div>
                 @endif
 
-                <div class="mt-8" x-show="needsSize()" x-cloak>
-                    <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Size') }}</p>
-                    <div class="mt-4 flex flex-wrap gap-2">
-                        @foreach (($product->enabled_sizes ?: ['XS', 'S', 'M', 'L', 'XL']) as $size)
-                            <button
-                                type="button"
-                                class="hairline min-w-12 px-3 py-2 text-xs transition-colors"
-                                :class="size === '{{ $size }}' ? 'bg-ink text-canvas' : 'hover:text-accent'"
-                                @click="size = '{{ $size }}'"
-                            >
-                                {{ $size }}
-                            </button>
-                        @endforeach
+                @if (! $product->isUpcoming())
+                    <div class="mt-8" x-show="needsSize()" x-cloak>
+                        <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Size') }}</p>
+                        <div class="mt-4 flex flex-wrap gap-2">
+                            @foreach (($product->enabled_sizes ?: ['XS', 'S', 'M', 'L', 'XL']) as $size)
+                                <button
+                                    type="button"
+                                    class="hairline min-w-12 px-3 py-2 text-xs transition-colors"
+                                    :class="size === '{{ $size }}' ? 'bg-ink text-canvas' : 'hover:text-accent'"
+                                    @click="size = '{{ $size }}'"
+                                >
+                                    {{ $size }}
+                                </button>
+                            @endforeach
+                        </div>
+                        <p class="mt-2 text-xs text-danger" x-show="needsSize() && !size" x-cloak>{{ __('Please select a size.') }}</p>
                     </div>
-                    <p class="mt-2 text-xs text-danger" x-show="needsSize() && !size" x-cloak>{{ __('Please select a size.') }}</p>
-                </div>
+                @endif
 
-                @if ($product->hasStock())
+                @if ($product->isUpcoming())
+                    <form method="POST" action="{{ route('stock-alerts.store', $product) }}" class="relative mt-10 space-y-4">
+                        @csrf
+                        <x-honeypot id="stock-alert" />
+                        <p class="text-sm text-muted">{{ __('Get notified when this piece launches.') }}</p>
+                        <div>
+                            <input type="email" name="email" placeholder="{{ __('Email') }}" class="field-box" value="{{ old('email', \Illuminate\Support\Facades\Auth::user()?->email) }}">
+                            @error('email') <p class="mt-2 text-xs text-danger">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <input type="tel" name="phone" placeholder="01XXXXXXXXX (optional)" class="field-box" value="{{ old('phone') }}">
+                            @error('phone') <p class="mt-2 text-xs text-danger">{{ $message }}</p> @enderror
+                        </div>
+                        @error('contact') <p class="text-xs text-danger">{{ $message }}</p> @enderror
+                        <button type="submit" class="btn-primary">{{ __('Notify me') }}</button>
+                    </form>
+                @elseif ($product->hasStock())
                     <div class="mt-10 flex items-center gap-4">
                         <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Qty') }}</p>
                         <div class="flex items-center gap-3 text-sm">

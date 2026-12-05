@@ -6,7 +6,7 @@ class ImageUploadHints
 {
     public static function logo(): string
     {
-        return 'Recommended: 800×200 px · Ratio 4:1 (horizontal PNG, transparent background). Square 512×512 also works.';
+        return 'Recommended: 800×200 px · Ratio 4:1 (horizontal PNG, transparent background). Shown at ~36–44px tall in the header — keep the mark readable at that size. On the burgundy top bar a light/white logo reads best.';
     }
 
     public static function favicon(): string

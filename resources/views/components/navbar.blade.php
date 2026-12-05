@@ -66,7 +66,7 @@
         {{-- Center brand — constrained width so it never crowds icons --}}
         <x-brand-mark
             class="justify-self-center px-2 font-display text-[1.65rem] leading-none tracking-display text-white md:text-4xl"
-            img-class="mx-auto h-12 w-auto max-w-[15rem] object-contain md:h-16 md:max-w-[20rem]"
+            img-class="mx-auto h-9 w-auto max-w-[10.5rem] object-contain object-center md:h-11 md:max-w-[14rem]"
         />
 
         {{-- Right icons: Search → Bag → Account → Language --}}
@@ -173,7 +173,7 @@
                 <x-brand-mark
                     as="p"
                     class="font-display text-2xl tracking-display text-ink"
-                    img-class="h-8 w-auto max-w-[9rem] object-contain object-left"
+                    img-class="h-8 w-auto max-w-[10rem] object-contain object-left"
                 />
                 <button
                     type="button"

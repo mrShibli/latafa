@@ -32,7 +32,7 @@
             </div>
             <div>
                 <label class="label-quiet" for="phone">Phone Number</label>
-                <input id="phone" name="phone" type="tel" value="{{ old('phone', $phone) }}" placeholder="01XXXXXXXXX" required class="field-box">
+                <input id="phone" name="phone" type="tel" value="{{ old('phone', $phone ?? request('phone')) }}" placeholder="01XXXXXXXXX" required class="field-box">
                 @error('phone')
                     <p class="mt-2 text-sm text-danger">{{ $message }}</p>
                 @enderror

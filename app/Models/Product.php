@@ -7,6 +7,7 @@ use App\Exceptions\InsufficientStockException;
 use App\Models\Concerns\LogsActivity;
 use App\Services\CatalogPdfService;
 use App\Services\InventoryService;
+use App\Services\StockAlertNotifier;
 use App\Support\Concerns\HasLocalizedAttributes;
 use App\Support\Concerns\HasSeoAttributes;
 use App\Support\Concerns\TouchesSitemap;
@@ -46,6 +47,8 @@ use Illuminate\Support\Facades\Storage;
  * @property bool $track_inventory
  * @property bool $in_stock
  * @property string $status
+ * @property \Illuminate\Support\Carbon|null $published_at
+ * @property \Illuminate\Support\Carbon|null $expected_at
  * @property array<int, string>|null $enabled_sizes
  * @property string|null $measurements
  * @property string|null $care
@@ -116,6 +119,7 @@ class Product extends Model
         'canonical_url',
         'og_image',
         'published_at',
+        'expected_at',
     ];
 
     /**
@@ -139,6 +143,12 @@ class Product extends Model
             $after = $product->uploadedMediaPaths(fn (string $field): mixed => $product->getAttribute($field));
 
             $product->deleteUnusedMedia(array_diff($before, $after));
+
+            if ($product->wasChanged('status')
+                && $product->getOriginal('status') === 'upcoming'
+                && $product->status === 'published') {
+                app(StockAlertNotifier::class)->productBecameAvailable($product);
+            }
         });
 
         static::forceDeleted(function (Product $product): void {
@@ -215,6 +225,7 @@ class Product extends Model
             'stitched_price_bdt' => 'integer',
             'stock_qty' => 'integer',
             'published_at' => 'datetime',
+            'expected_at' => 'datetime',
         ];
     }
 
@@ -227,6 +238,25 @@ class Product extends Model
         }
     }
 
+    public function isUpcoming(): bool
+    {
+        return $this->status === 'upcoming';
+    }
+
+    /**
+     * Live catalog items customers can buy (respects published_at schedule).
+     */
+    public function isLivePublished(): bool
+    {
+        return $this->status === 'published'
+            && ($this->published_at === null || $this->published_at->lte(now()));
+    }
+
+    public function isPurchasable(): bool
+    {
+        return $this->isLivePublished() && $this->hasStock();
+    }
+
     /**
      * @param  Builder<Product>  $query
      * @return Builder<Product>
@@ -237,6 +267,24 @@ class Product extends Model
             ->where(function (Builder $q): void {
                 $q->whereNull('published_at')->orWhere('published_at', '<=', now());
             });
+    }
+
+    /**
+     * Products shown on the storefront: live published + upcoming teasers.
+     *
+     * @param  Builder<Product>  $query
+     * @return Builder<Product>
+     */
+    public function scopeVisibleOnStorefront(Builder $query): Builder
+    {
+        return $query->where(function (Builder $outer): void {
+            $outer->where(function (Builder $published): void {
+                $published->where('status', 'published')
+                    ->where(function (Builder $q): void {
+                        $q->whereNull('published_at')->orWhere('published_at', '<=', now());
+                    });
+            })->orWhere('status', 'upcoming');
+        });
     }
 
     public function category(): BelongsTo

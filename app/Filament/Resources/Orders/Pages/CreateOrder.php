@@ -6,6 +6,7 @@ use App\Exceptions\InsufficientStockException;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
 use App\Services\InventoryService;
+use App\Support\BangladeshDistricts;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 
@@ -34,6 +35,9 @@ class CreateOrder extends CreateRecord
             0,
             $data['subtotal_bdt'] + $data['shipping_bdt'] - $data['discount_bdt']
         ));
+
+        $district = (string) ($data['district'] ?? '');
+        $data['is_dhaka_metro'] = $district !== '' && BangladeshDistricts::isDhakaMetro($district);
 
         $order = new Order($data);
         $order->syncPaymentStatusFromAdvance();

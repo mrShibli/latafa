@@ -71,12 +71,18 @@ class SeoController extends Controller
             ['id', 'title', 'description', 'availability', 'condition', 'price', 'link', 'image_link', 'brand'],
         ];
 
-        foreach (Product::query()->published()->get() as $product) {
+        foreach (Product::query()->visibleOnStorefront()->get() as $product) {
+            $availability = match (true) {
+                $product->isUpcoming() => 'preorder',
+                $product->hasStock() => 'in stock',
+                default => 'out of stock',
+            };
+
             $lines[] = [
                 $product->sku,
                 $product->name,
                 Str::limit(strip_tags((string) ($product->description ?? $product->subtitle ?? $product->name)), $limit, ''),
-                $product->hasStock() ? 'in stock' : 'out of stock',
+                $availability,
                 'new',
                 $product->price_bdt.' BDT',
                 route('products.show', $product),

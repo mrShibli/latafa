@@ -31,6 +31,12 @@
                     class="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-700 ease-out group-hover:opacity-100"
                 >
             @endif
+
+            @if ($product->isUpcoming())
+                <span class="absolute left-3 top-3 bg-ink/90 px-2.5 py-1 text-[10px] uppercase tracking-eyebrow text-canvas">
+                    {{ __('Coming soon') }}
+                </span>
+            @endif
         </div>
 
         <div class="mt-5 space-y-1">
@@ -40,7 +46,11 @@
         </div>
     </a>
 
-    @if ($product->hasStock())
+    @if ($product->isUpcoming())
+        <p class="mt-3 box-border w-full overflow-hidden border border-ink/15 px-3 py-2.5 text-center text-[10px] uppercase leading-none tracking-[0.12em] text-muted">
+            <span class="inline-block max-w-full truncate align-middle">{{ __('Coming soon') }}</span>
+        </p>
+    @elseif ($product->hasStock())
         <button
             type="button"
             class="mt-3 w-full border border-ink px-4 py-2.5 text-xs uppercase tracking-eyebrow text-ink transition-colors hover:bg-ink hover:text-canvas disabled:opacity-40"

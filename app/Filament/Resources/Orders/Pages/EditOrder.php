@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Orders\Pages;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Orders\Support\OrderWorkflowActions;
 use App\Models\Order;
+use App\Support\BangladeshDistricts;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
@@ -39,6 +40,9 @@ class EditOrder extends EditRecord
             0,
             $data['subtotal_bdt'] + $data['shipping_bdt'] - $data['discount_bdt']
         ));
+
+        $district = (string) ($data['district'] ?? $record->district);
+        $data['is_dhaka_metro'] = $district !== '' && BangladeshDistricts::isDhakaMetro($district);
 
         $this->requestedStatus = null;
         if (isset($data['status']) && $data['status'] !== $record->status) {

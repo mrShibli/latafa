@@ -10,14 +10,17 @@ class ProductController extends Controller
 {
     public function show(Product $product): View
     {
-        abort_unless($product->status === 'published', 404);
+        abort_unless(in_array($product->status, ['published', 'upcoming'], true), 404);
+        if ($product->status === 'published' && $product->published_at !== null && $product->published_at->isFuture()) {
+            abort(404);
+        }
 
         $product->load(['category', 'sizeChart', 'tags']);
 
-        $related = $product->relatedProducts()->published()->take(4)->get();
+        $related = $product->relatedProducts()->visibleOnStorefront()->take(4)->get();
         if ($related->isEmpty()) {
             $related = Product::query()
-                ->published()
+                ->visibleOnStorefront()
                 ->where('category_id', $product->category_id)
                 ->where('id', '!=', $product->getKey())
                 ->take(4)

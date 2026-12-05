@@ -11,7 +11,7 @@ class EditController extends Controller
     {
         abort_unless($collection->is_published, 404);
 
-        $collection->load(['products' => fn ($q) => $q->published()]);
+        $collection->load(['products' => fn ($q) => $q->visibleOnStorefront()]);
 
         return view('pages.edit', [
             'collection' => $collection,

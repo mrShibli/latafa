@@ -29,8 +29,8 @@ class SearchController extends Controller
             ], [], $eventId);
         }
 
-        $bestSellers = Product::query()->published()->with('category')->latest()->take(4)->get();
-        $fabrics = Product::query()->published()->whereNotNull('fabric')->distinct()->orderBy('fabric')->pluck('fabric');
+        $bestSellers = Product::query()->visibleOnStorefront()->with('category')->latest()->take(4)->get();
+        $fabrics = Product::query()->visibleOnStorefront()->whereNotNull('fabric')->distinct()->orderBy('fabric')->pluck('fabric');
 
         return view('pages.search', [
             'q' => $q,

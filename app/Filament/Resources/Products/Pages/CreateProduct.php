@@ -60,7 +60,7 @@ class CreateProduct extends CreateRecord
             return;
         }
 
-        if (($this->catalogOptions['from_cover'] ?? true)) {
+        if (($this->catalogOptions['from_cover'] ?? false) && empty($product->catalog_pdf)) {
             $pdf = $service->buildFromCover($product);
             if ($pdf) {
                 $product->update([

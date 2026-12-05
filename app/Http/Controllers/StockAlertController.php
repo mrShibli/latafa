@@ -32,20 +32,26 @@ class StockAlertController extends Controller
 
         $alert = $byPhone ?? $byEmail ?? new StockAlert(['product_id' => $product->id]);
 
+        $waiting = $product->isUpcoming() || ! $product->in_stock;
+
         $alert->fill([
             'user_id' => $alert->user_id ?? $user?->id,
             'name' => $alert->name ?? $user?->name,
             'email' => $email ?? $alert->email,
             'phone' => $phone ?? $alert->phone,
             'locale' => app()->getLocale() === 'en' ? 'en' : 'bn',
-            'status' => $product->in_stock ? StockAlert::STATUS_READY : StockAlert::STATUS_WAITING,
+            'status' => $waiting ? StockAlert::STATUS_WAITING : StockAlert::STATUS_READY,
             'notified' => false,
             'notified_at' => null,
             'done_at' => null,
             'unsubscribed_at' => null,
         ])->save();
 
-        return back()->with('status', __('We will notify you when this piece is back in stock.'));
+        $message = $product->isUpcoming()
+            ? __('We will notify you when this piece launches.')
+            : __('We will notify you when this piece is back in stock.');
+
+        return back()->with('status', $message);
     }
 
     public function unsubscribe(string $token): View

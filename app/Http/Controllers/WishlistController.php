@@ -11,7 +11,7 @@ class WishlistController extends Controller
 {
     public function toggle(Request $request, Product $product): RedirectResponse
     {
-        abort_unless($product->status === 'published', 404);
+        abort_unless(in_array($product->status, ['published', 'upcoming'], true), 404);
 
         $existing = Wishlist::query()
             ->where('user_id', $request->user()->id)

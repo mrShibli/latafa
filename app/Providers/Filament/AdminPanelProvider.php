@@ -54,7 +54,7 @@ class AdminPanelProvider extends PanelProvider
 
                 return $logo ? media_url($logo) : null;
             })
-            ->brandLogoHeight('2rem')
+            ->brandLogoHeight('2.25rem')
             ->favicon(function (): string {
                 $favicon = media_setting_path(Setting::getValue('general', 'favicon'));
 

@@ -156,6 +156,39 @@
     }
 }
 
+/*
+ * Admin top bar uses the storefront brand colour (#73123F / bg-brand).
+ */
+.fi-topbar {
+    background-color: #73123F !important;
+    border-bottom-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.fi-topbar .fi-logo,
+.fi-topbar .fi-logo-image {
+    max-height: 2.25rem;
+    width: auto;
+}
+
+.fi-topbar .fi-icon-btn,
+.fi-topbar .fi-topbar-item-btn,
+.fi-topbar .fi-avatar,
+.fi-topbar .fi-badge {
+    --c-400: 255 255 255;
+    color: #ffffff;
+}
+
+.fi-topbar .fi-icon-btn svg,
+.fi-topbar .fi-topbar-item-icon,
+.fi-topbar .fi-topbar-item-label {
+    color: #ffffff;
+}
+
+.fi-topbar .fi-icon-btn:hover,
+.fi-topbar .fi-topbar-item-btn:hover {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+}
+
 /* Stacked table cards on phones: label and value on one line so each record reads as a compact card. */
 @media (width < 40rem) {
     .fi-ta-table-stacked-on-mobile td.fi-ta-cell:has(> .fi-ta-cell-label) {

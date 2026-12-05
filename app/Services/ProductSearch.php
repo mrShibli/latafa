@@ -38,7 +38,7 @@ class ProductSearch
      */
     public function query(string $q, array $filters = []): Builder
     {
-        $query = Product::query()->published()->with('category');
+        $query = Product::query()->visibleOnStorefront()->with('category');
         $terms = self::terms($q);
 
         foreach ($terms as $term) {

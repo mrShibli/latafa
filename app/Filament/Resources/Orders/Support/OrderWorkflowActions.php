@@ -195,7 +195,8 @@ class OrderWorkflowActions
             ->icon('heroicon-o-document-text')
             ->action(function (Order $record): StreamedResponse {
                 $record->load('items');
-                $pdf = Pdf::loadView('admin.orders.invoice', ['order' => $record]);
+                $pdf = Pdf::loadView('admin.orders.invoice', ['order' => $record])
+                    ->setPaper('a4', 'portrait');
 
                 return response()->streamDownload(fn () => print $pdf->output(), $record->number.'-invoice.pdf');
             });
@@ -208,7 +209,9 @@ class OrderWorkflowActions
             ->icon('heroicon-o-clipboard-document-list')
             ->action(function (Order $record): StreamedResponse {
                 $record->load('items');
-                $pdf = Pdf::loadView('admin.orders.packing-slip', ['order' => $record]);
+                // Compact A6 so the slip fits inside a parcel sleeve.
+                $pdf = Pdf::loadView('admin.orders.packing-slip', ['order' => $record])
+                    ->setPaper('a6', 'portrait');
 
                 return response()->streamDownload(fn () => print $pdf->output(), $record->number.'-packing-slip.pdf');
             });
@@ -515,7 +518,8 @@ class OrderWorkflowActions
             ->deselectRecordsAfterCompletion()
             ->action(function (Collection $records): StreamedResponse {
                 $records->load('items');
-                $pdf = Pdf::loadView('admin.orders.packing-slips', ['orders' => $records]);
+                $pdf = Pdf::loadView('admin.orders.packing-slips', ['orders' => $records])
+                    ->setPaper('a6', 'portrait');
 
                 return response()->streamDownload(
                     fn () => print $pdf->output(),

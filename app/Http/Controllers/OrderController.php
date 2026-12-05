@@ -32,7 +32,7 @@ class OrderController extends Controller
             'order' => null,
             'error' => null,
             'number' => $request->query('number'),
-            'phone' => null,
+            'phone' => $request->query('phone'),
         ]);
     }
 

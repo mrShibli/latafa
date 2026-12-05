@@ -38,11 +38,15 @@ class OrderForm
                         ->required()
                         ->live(onBlur: true)
                         ->afterStateUpdated(function ($state, Set $set, Get $get): void {
-                            if (filled($state)) {
-                                $set('shipping_bdt', BangladeshDistricts::shippingFee((string) $state));
-                                self::recalcTotal($get, $set);
+                            if (! filled($state)) {
+                                return;
                             }
+                            $district = (string) $state;
+                            $set('is_dhaka_metro', BangladeshDistricts::isDhakaMetro($district));
+                            $set('shipping_bdt', BangladeshDistricts::shippingFee($district, (int) $get('subtotal_bdt')));
+                            self::recalcTotal($get, $set);
                         }),
+                    Hidden::make('is_dhaka_metro')->dehydrated(),
                     Textarea::make('address')->rows(3)->required()->columnSpanFull(),
                     Textarea::make('delivery_note')->rows(2)->columnSpanFull(),
                 ])
@@ -256,6 +260,10 @@ class OrderForm
 
         if (! $atRoot) {
             $set('../../subtotal_bdt', $subtotal);
+            $district = (string) ($get('../../district') ?? '');
+            if ($district !== '') {
+                $set('../../shipping_bdt', BangladeshDistricts::shippingFee($district, $subtotal));
+            }
             $total = max(0, $subtotal + (int) $get('../../shipping_bdt') - (int) $get('../../discount_bdt'));
             $set('../../total_bdt', $total);
             $set('../../due_preview', max(0, $total - (int) $get('../../advance_bdt')));
@@ -264,6 +272,10 @@ class OrderForm
         }
 
         $set('subtotal_bdt', $subtotal);
+        $district = (string) ($get('district') ?? '');
+        if ($district !== '') {
+            $set('shipping_bdt', BangladeshDistricts::shippingFee($district, $subtotal));
+        }
         self::recalcTotal($get, $set);
     }
 

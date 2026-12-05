@@ -13,7 +13,7 @@ class CollectionController extends Controller
     {
         abort_unless($category->is_active, 404);
 
-        $query = $category->products()->published()->with('category');
+        $query = $category->products()->visibleOnStorefront()->with('category');
 
         if ($request->filled('price')) {
             match ($request->string('price')->toString()) {

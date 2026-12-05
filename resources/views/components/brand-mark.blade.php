@@ -1,7 +1,7 @@
 @props([
     'as' => 'a',
     'href' => null,
-    'imgClass' => 'h-8 w-auto max-w-[10rem] object-contain object-left md:h-10',
+    'imgClass' => 'h-9 w-auto max-w-[11rem] object-contain object-left md:h-10',
 ])
 
 @php

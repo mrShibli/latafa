@@ -20,7 +20,13 @@ class CartController extends Controller
 
         $product = Product::query()->findOrFail($validated['product_id']);
 
-        if ($product->status !== 'published') {
+        if ($product->isUpcoming()) {
+            throw ValidationException::withMessages([
+                'product_id' => 'This piece is coming soon and cannot be purchased yet.',
+            ]);
+        }
+
+        if (! $product->isLivePublished()) {
             throw ValidationException::withMessages([
                 'product_id' => 'This piece is not available.',
             ]);

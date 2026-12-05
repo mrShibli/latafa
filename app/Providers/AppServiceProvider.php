@@ -4,12 +4,12 @@ namespace App\Providers;
 
 use App\Models\Category;
 use App\Models\Setting;
+use App\Support\MailSettings;
 use App\Support\MediaDisk;
 use App\Support\MediaStorage;
 use Filament\Forms\Components\FileUpload;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Database\QueryException;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -66,22 +66,11 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Sender name and address are editable in admin; SMTP credentials stay in .env.
+     * Sender + optional SMTP from Admin → Email (overrides .env when SMTP is enabled).
      */
     protected function applyMailSettings(): void
     {
-        try {
-            $mail = Setting::group('mail');
-        } catch (QueryException) {
-            return;
-        }
-
-        if (filled($mail['from_address'] ?? null)) {
-            config(['mail.from.address' => $mail['from_address']]);
-        }
-        if (filled($mail['from_name'] ?? null)) {
-            config(['mail.from.name' => $mail['from_name']]);
-        }
+        MailSettings::apply();
     }
 
     protected function configureMediaStorage(): void

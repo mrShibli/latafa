@@ -104,6 +104,11 @@ class ProductInfolist
                 TextEntry::make('published_at')
                     ->dateTime()
                     ->placeholder('-'),
+                TextEntry::make('expected_at')
+                    ->label('Expected / launch date')
+                    ->dateTime()
+                    ->placeholder('-')
+                    ->visible(fn (Product $record): bool => $record->isUpcoming() || $record->expected_at !== null),
                 TextEntry::make('deleted_at')
                     ->dateTime()
                     ->visible(fn (Product $record): bool => $record->trashed()),

@@ -279,7 +279,7 @@ class SitemapBuilder
         }
 
         if ($options['include_products'] ?? true) {
-            foreach (Product::query()->published()->get() as $product) {
+            foreach (Product::query()->visibleOnStorefront()->get() as $product) {
                 if (! $product->isIndexable()) {
                     continue;
                 }

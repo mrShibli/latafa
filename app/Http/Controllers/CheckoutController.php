@@ -148,6 +148,10 @@ class CheckoutController extends Controller
             ->map(fn ($lines) => (int) $lines->sum('quantity'));
 
         foreach (Product::query()->whereIn('id', $requestedByProduct->keys())->get() as $product) {
+            if ($product->isUpcoming() || ! $product->isLivePublished()) {
+                return back()->withErrors(['cart' => "{$product->name} is not available to purchase yet."])->withInput();
+            }
+
             if (! $product->hasStock($requestedByProduct[$product->id])) {
                 return back()->withErrors(['cart' => $product->stock_qty > 0
                     ? "Only {$product->stock_qty} left of {$product->name}."

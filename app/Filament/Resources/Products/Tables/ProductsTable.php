@@ -89,7 +89,21 @@ class ProductsTable
                     ->boolean()
                     ->getStateUsing(fn (Product $record) => filled($record->catalog_pdf))
                     ->toggleable(),
-                TextColumn::make('status')->badge()->sortable(),
+                TextColumn::make('status')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'published' => 'success',
+                        'upcoming' => 'warning',
+                        'draft' => 'gray',
+                        'archived' => 'danger',
+                        default => 'gray',
+                    })
+                    ->sortable(),
+                TextColumn::make('expected_at')
+                    ->label('Expected')
+                    ->dateTime()
+                    ->placeholder('—')
+                    ->toggleable(),
                 IconColumn::make('is_featured')->boolean()->toggleable(),
                 IconColumn::make('is_bestseller')->boolean()->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_new')->boolean()->toggleable(isToggledHiddenByDefault: true),
@@ -100,6 +114,7 @@ class ProductsTable
                     ->label('Status')
                     ->options([
                         'draft' => 'Draft',
+                        'upcoming' => 'Upcoming',
                         'published' => 'Published',
                         'archived' => 'Archived',
                     ])
