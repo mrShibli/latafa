@@ -29,7 +29,7 @@
     class="sticky top-0 z-40"
 >
     <nav
-        class="relative z-30 grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-2 bg-[#73123F] px-4 text-white transition-all duration-500 md:h-20 md:px-10"
+        class="relative z-30 grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-2 bg-brand px-4 text-white transition-all duration-500 md:h-20 md:px-10"
         :class="scrolled ? 'shadow-sm' : ''"
         aria-label="Primary"
     >
@@ -94,7 +94,7 @@
                     <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" stroke-linecap="round"/>
                 </svg>
                 <span
-                    class="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[9px] font-medium text-[#73123F]"
+                    class="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[9px] font-medium text-brand"
                     x-show="$store.cart.count > 0"
                     x-cloak
                     x-text="$store.cart.count"
