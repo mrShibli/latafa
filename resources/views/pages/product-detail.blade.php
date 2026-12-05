@@ -184,7 +184,7 @@
             @if ($hasCatalogPdfPreview)
                 <x-catalog-pdf-scroller
                     :url="$catalogPdfPreview"
-                    :download-url="$catalogPdf ?: $catalogPdfPreview"
+                    :download-url="$catalogPdfPreview ?: $catalogPdf"
                     :label="$product->t('name').' '.__('page')"
                     :standalone="! $hasImagePreview"
                 />

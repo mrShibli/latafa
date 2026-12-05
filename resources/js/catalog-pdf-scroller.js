@@ -35,7 +35,7 @@ export function createCatalogPdfScroller(options) {
             }
 
             try {
-                this.pdfDoc = await this.openDocument(this.url);
+                this.pdfDoc = await this.openDocument(this.resolveUrl(this.url));
                 this.pageCount = this.pdfDoc.numPages;
                 this.pages = Array.from({ length: this.pageCount }, (_, i) => ({
                     num: i + 1,
@@ -56,34 +56,71 @@ export function createCatalogPdfScroller(options) {
             } catch (error) {
                 console.error('Catalog PDF failed to open', error);
                 this.status = 'error';
-                this.errorMessage = 'Could not open the catalog. Try Open / download PDF.';
+                this.errorMessage = this.describeError(error);
             }
         },
 
+        resolveUrl(pdfUrl) {
+            try {
+                return new URL(pdfUrl, window.location.href).href;
+            } catch {
+                return pdfUrl;
+            }
+        },
+
+        describeError(error) {
+            const message = String(error?.message || error || '');
+            if (message.includes('Missing PDF') || message.includes('HTTP 404')) {
+                return 'Catalog file was not found on the server. Re-upload the PDF in admin.';
+            }
+            if (message.includes('HTTP 403') || message.includes('HTTP 401')) {
+                return 'Catalog could not be loaded (access denied).';
+            }
+
+            return 'Could not open the catalog. Try Open / download PDF.';
+        },
+
         /**
-         * Prefer streaming from a same-origin URL; fall back to fetching the whole file into memory
-         * when the host rejects range requests (common on some CDNs).
+         * Load via fetch into memory first (reliable across hosts that lack Range / stream support),
+         * then fall back to pdf.js URL mode.
          */
         async openDocument(pdfUrl) {
             try {
-                const task = pdfjs.getDocument({
-                    url: pdfUrl,
-                    withCredentials: false,
-                    disableStream: false,
-                    disableAutoFetch: false,
-                    verbosity: 0,
+                const response = await fetch(pdfUrl, {
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/pdf' },
+                    cache: 'force-cache',
                 });
 
-                return await task.promise;
-            } catch (streamError) {
-                console.warn('Catalog PDF stream open failed, retrying as full download', streamError);
-                const response = await fetch(pdfUrl, { credentials: 'same-origin' });
                 if (! response.ok) {
                     throw new Error(`Catalog HTTP ${response.status}`);
                 }
+
+                const contentType = (response.headers.get('content-type') || '').toLowerCase();
+                if (contentType.includes('text/html')) {
+                    throw new Error('Catalog HTTP 404');
+                }
+
                 const data = new Uint8Array(await response.arrayBuffer());
+                if (data.byteLength < 5 || String.fromCharCode(data[0], data[1], data[2], data[3]) !== '%PDF') {
+                    throw new Error('Missing PDF header');
+                }
 
                 return await pdfjs.getDocument({ data, verbosity: 0 }).promise;
+            } catch (fetchError) {
+                console.warn('Catalog PDF fetch open failed, retrying URL mode', fetchError);
+
+                try {
+                    return await pdfjs.getDocument({
+                        url: pdfUrl,
+                        withCredentials: false,
+                        disableRange: true,
+                        disableStream: true,
+                        verbosity: 0,
+                    }).promise;
+                } catch (urlError) {
+                    throw fetchError;
+                }
             }
         },
 
@@ -180,7 +217,7 @@ export function createCatalogPdfScroller(options) {
                 meta.height = Math.round(base.height);
 
                 const ctx = canvas.getContext('2d', { alpha: false });
-                await pdfPage.render({ canvasContext: ctx, viewport }).promise;
+                await pdfPage.render({ canvasContext: ctx, viewport, canvas }).promise;
 
                 meta.rendered = true;
                 host.classList.add('is-rendered');

@@ -390,6 +390,7 @@ class Product extends Model
 
     /**
      * Same-origin URL for in-page PDF.js preview (not the raw R2/CDN link).
+     * Relative so APP_URL mismatches never break the storefront viewer.
      */
     public function catalogPdfPreviewUrl(): ?string
     {
@@ -397,7 +398,7 @@ class Product extends Model
             return null;
         }
 
-        return localized_route('products.catalog-pdf', $this);
+        return localized_route('products.catalog-pdf', $this, absolute: false);
     }
 
     public function shouldShowCatalogPdfPreview(): bool

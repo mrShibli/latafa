@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Support\MediaStorage;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -13,33 +13,36 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ProductCatalogPdfController extends Controller
 {
-    public function __invoke(Product $product): Response|StreamedResponse
+    public function __invoke(Product $product): BinaryFileResponse|StreamedResponse
     {
         abort_unless(in_array($product->status, ['published', 'upcoming'], true), 404);
         if ($product->status === 'published' && $product->published_at !== null && $product->published_at->isFuture()) {
             abort(404);
         }
 
-        $path = trim((string) $product->catalog_pdf);
+        $path = ltrim(trim((string) $product->catalog_pdf), '/');
         abort_if($path === '', 404);
 
-        $diskName = MediaStorage::diskNameFor($path);
+        // Prefer the routed media disk; fall back so older rows without StoredFile still resolve.
+        $diskName = $this->resolveDisk($path);
+        abort_if($diskName === null, 404);
+
         $disk = Storage::disk($diskName);
-
-        abort_unless($disk->exists($path), 404);
-
         $filename = basename($path);
         $headers = [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$filename.'"',
             'Cache-Control' => 'public, max-age=3600',
             'X-Content-Type-Options' => 'nosniff',
+            // Tell PDF.js not to expect byte-range; we may stream remote objects whole.
+            'Accept-Ranges' => 'none',
         ];
 
-        // Local files: BinaryFileResponse supports HTTP Range (PDF.js progressive fetch).
+        // Local files: BinaryFileResponse supports HTTP Range when clients ask anyway.
         if ($diskName === MediaStorage::SERVER) {
             $absolute = $disk->path($path);
             abort_unless(is_file($absolute), 404);
+            unset($headers['Accept-Ranges']);
 
             return response()->file($absolute, $headers);
         }
@@ -48,7 +51,7 @@ class ProductCatalogPdfController extends Controller
         $stream = $disk->readStream($path);
         abort_if($stream === false || $stream === null, 404);
 
-        $size = $disk->size($path);
+        $size = rescue(fn () => $disk->size($path), null, report: false);
         if (is_int($size) && $size > 0) {
             $headers['Content-Length'] = (string) $size;
         }
@@ -59,5 +62,24 @@ class ProductCatalogPdfController extends Controller
                 fclose($stream);
             }
         }, 200, $headers);
+    }
+
+    protected function resolveDisk(string $path): ?string
+    {
+        $preferred = MediaStorage::diskNameFor($path);
+        if (Storage::disk($preferred)->exists($path)) {
+            return $preferred;
+        }
+
+        foreach ([MediaStorage::SERVER, MediaStorage::R2] as $disk) {
+            if ($disk === $preferred) {
+                continue;
+            }
+            if (rescue(fn () => Storage::disk($disk)->exists($path), false, report: false)) {
+                return $disk;
+            }
+        }
+
+        return null;
     }
 }
