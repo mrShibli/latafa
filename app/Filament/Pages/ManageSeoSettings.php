@@ -8,6 +8,7 @@ use App\Http\Controllers\SeoController;
 use App\Models\NotFoundHit;
 use App\Models\Setting;
 use App\Support\ImageUploadHints;
+use App\Support\ImageUploadPresets;
 use App\Support\StaffAccess;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -124,12 +125,13 @@ class ManageSeoSettings extends Page
                     .'<a class="underline" href="'.e(PageResource::getUrl()).'">Pages</a>.'
                 ))
                 ->schema([
-                    FileUpload::make('default_og')
-                        ->label('Default share image')
-                        ->image()
-                        ->directory('seo')
-                        ->helperText(ImageUploadHints::defaultOpenGraph())
-                        ->columnSpanFull(),
+                    ImageUploadPresets::openGraph(
+                        FileUpload::make('default_og')
+                            ->label('Default share image')
+                            ->directory('seo')
+                            ->columnSpanFull(),
+                        ImageUploadHints::defaultOpenGraph(),
+                    ),
                     TextInput::make('default_meta_title')
                         ->label('Default meta title (EN)')
                         ->helperText('Fallback tab title when a page has no meta title.'),
@@ -145,11 +147,12 @@ class ManageSeoSettings extends Page
                     TextInput::make('organization_name')
                         ->label('Organization name')
                         ->helperText('Used in Organization JSON-LD. Defaults to brand name.'),
-                    FileUpload::make('organization_logo')
-                        ->label('Organization logo')
-                        ->image()
-                        ->directory('seo')
-                        ->helperText('Used in Organization JSON-LD. Falls back to site logo.'),
+                    ImageUploadPresets::logo(
+                        FileUpload::make('organization_logo')
+                            ->label('Organization logo')
+                            ->directory('seo'),
+                        ImageUploadHints::organizationLogo(),
+                    ),
                     TextInput::make('google_site_verification')
                         ->label('Google site verification')
                         ->helperText('Content value from Google Search Console meta tag.'),

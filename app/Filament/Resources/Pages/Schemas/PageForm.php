@@ -4,7 +4,7 @@ namespace App\Filament\Resources\Pages\Schemas;
 
 use App\Models\Page;
 use App\Support\HeroSlides;
-use App\Support\ImageUploadHints;
+use App\Support\ImageUploadPresets;
 use App\Support\SectionCatalog;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
@@ -63,10 +63,9 @@ class PageForm
                     Textarea::make('meta_description_bn')
                         ->label('Meta description (BN)')
                         ->rows(3),
-                    FileUpload::make('og_image')
-                        ->image()
-                        ->directory('seo')
-                        ->helperText(ImageUploadHints::openGraph()),
+                    ImageUploadPresets::openGraph(
+                        FileUpload::make('og_image')->directory('seo'),
+                    ),
                     Toggle::make('robots_index')
                         ->label('Allow indexing')
                         ->default(true)

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Products\Schemas;
 
 use App\Support\ImageUploadHints;
+use App\Support\ImageUploadPresets;
 use App\Support\Pricing;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -72,55 +73,59 @@ class ProductForm
 
                         Tab::make('Media')
                             ->schema([
-                                FileUpload::make('cover_image')
-                                    ->label('Cover photo')
-                                    ->image()
-                                    ->directory('products/covers')
-                                    ->helperText(ImageUploadHints::productCover()),
-                                FileUpload::make('primary_image')
-                                    ->label('Primary / fallback image')
-                                    ->image()
-                                    ->directory('products')
-                                    ->required(fn (string $operation) => $operation === 'create')
-                                    ->helperText(ImageUploadHints::productPrimary()),
+                                ImageUploadPresets::productPortrait(
+                                    FileUpload::make('cover_image')
+                                        ->label('Cover photo')
+                                        ->directory('products/covers'),
+                                    ImageUploadHints::productCover(),
+                                ),
+                                ImageUploadPresets::productPortrait(
+                                    FileUpload::make('primary_image')
+                                        ->label('Primary / fallback image')
+                                        ->directory('products')
+                                        ->required(fn (string $operation) => $operation === 'create'),
+                                    ImageUploadHints::productPrimary(),
+                                ),
                                 TextInput::make('primary_image_alt')
                                     ->label('Cover / primary alt text')
                                     ->required(fn (string $operation) => $operation === 'create')
                                     ->helperText('Required for accessibility / SEO'),
-                                FileUpload::make('hover_image')
-                                    ->image()
-                                    ->directory('products')
-                                    ->helperText(ImageUploadHints::productHover()),
-                                FileUpload::make('gallery')
-                                    ->image()
-                                    ->multiple()
-                                    ->directory('products')
-                                    ->reorderable()
-                                    ->helperText(ImageUploadHints::productGallery()),
+                                ImageUploadPresets::productPortrait(
+                                    FileUpload::make('hover_image')
+                                        ->directory('products'),
+                                    ImageUploadHints::productHover(),
+                                ),
+                                ImageUploadPresets::productPortrait(
+                                    FileUpload::make('gallery')
+                                        ->multiple()
+                                        ->directory('products')
+                                        ->reorderable(),
+                                    ImageUploadHints::productGallery(),
+                                ),
                                 TextInput::make('video_url')->url()->columnSpanFull(),
                             ])->columns(2),
 
                         Tab::make('Catalog PDF')
                             ->schema([
-                                FileUpload::make('catalog_images')
-                                    ->label('Catalog pages (images)')
-                                    ->image()
-                                    ->multiple()
-                                    ->reorderable()
-                                    ->directory('products/catalog-pages')
-                                    ->helperText(ImageUploadHints::catalogPages())
-                                    ->columnSpanFull(),
+                                ImageUploadPresets::catalogPage(
+                                    FileUpload::make('catalog_images')
+                                        ->label('Catalog pages (images)')
+                                        ->multiple()
+                                        ->reorderable()
+                                        ->directory('products/catalog-pages')
+                                        ->columnSpanFull(),
+                                ),
                                 FileUpload::make('catalog_pdf')
                                     ->label('Catalog PDF packet')
                                     ->acceptedFileTypes(['application/pdf'])
                                     ->directory('catalogs')
                                     ->maxSize(307200)
-                                    ->helperText('Upload a finished PDF up to 300 MB, or leave empty and we build it from catalog images / cover.')
+                                    ->helperText('Shown on the product page as scrollable catalog pages (like images), loaded page-by-page. Prefer under ~15 MB for fast browsing; up to 300 MB allowed.')
                                     ->columnSpanFull(),
                                 Toggle::make('show_catalog_pdf_preview')
-                                    ->label('Show PDF preview on product page')
+                                    ->label('Show catalog scroll from PDF')
                                     ->default(true)
-                                    ->helperText('When on, the catalog PDF is embedded below the image gallery on the storefront — even if catalog/gallery images exist.')
+                                    ->helperText('When on, each PDF page appears below the image gallery as a full-width scroll stack — same feel as catalog images, not an iframe.')
                                     ->columnSpanFull(),
                                 Toggle::make('rebuild_catalog_from_images')
                                     ->label('Rebuild PDF from catalog images on save')
@@ -244,10 +249,9 @@ class ProductForm
                                 Textarea::make('meta_description_bn')->label('Meta description (BN)')->rows(3),
                                 TextInput::make('primary_image_alt')->label('Image alt (EN)'),
                                 TextInput::make('primary_image_alt_bn')->label('Image alt (BN)'),
-                                FileUpload::make('og_image')
-                                    ->image()
-                                    ->directory('seo')
-                                    ->helperText(ImageUploadHints::openGraph()),
+                                ImageUploadPresets::openGraph(
+                                    FileUpload::make('og_image')->directory('seo'),
+                                ),
                                 Toggle::make('robots_index')
                                     ->label('Allow indexing')
                                     ->default(true)

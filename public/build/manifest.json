@@ -1,6 +1,10 @@
 {
+  "node_modules/pdfjs-dist/build/pdf.worker.min.mjs": {
+    "file": "assets/pdf.worker.min-iDqQPrd3.mjs",
+    "src": "node_modules/pdfjs-dist/build/pdf.worker.min.mjs"
+  },
   "resources/css/app.css": {
-    "file": "assets/app-DYzcBCVM.css",
+    "file": "assets/app-DJ5F4bAe.css",
     "name": "app",
     "names": [
       "app.css"
@@ -9,7 +13,7 @@
     "isEntry": true
   },
   "resources/css/filament/admin/theme.css": {
-    "file": "assets/theme-d7Yv9lVx.css",
+    "file": "assets/theme-CUlfgAXu.css",
     "name": "theme",
     "names": [
       "theme.css"
@@ -18,9 +22,12 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-Dt6C1t0p.js",
+    "file": "assets/app-BqqyhNu5.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "assets": [
+      "assets/pdf.worker.min-iDqQPrd3.mjs"
+    ]
   }
 }

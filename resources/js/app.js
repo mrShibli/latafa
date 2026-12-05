@@ -1,6 +1,7 @@
 import Alpine from 'alpinejs';
 import Lenis from 'lenis';
 import { createCartStore } from './cart';
+import { createCatalogPdfScroller } from './catalog-pdf-scroller';
 import { createDistrictCombobox } from './district-combobox';
 import { createHeroFader } from './hero-fader';
 import { createLoadingBar } from './loading-bar';
@@ -12,6 +13,7 @@ const initialCart = window.__LATAFA_CART__ ?? [];
 Alpine.store('cart', createCartStore(initialCart));
 Alpine.data('districtCombobox', createDistrictCombobox);
 Alpine.data('heroFader', createHeroFader);
+Alpine.data('catalogPdfScroller', createCatalogPdfScroller);
 
 function syncCartDrawerDom(open) {
     const drawer = document.getElementById('latafa-cart-drawer');

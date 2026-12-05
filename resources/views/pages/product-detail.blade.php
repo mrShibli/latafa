@@ -154,7 +154,7 @@
         }"
     >
         <div class="md:col-span-3">
-            {{-- Image scroll preview first; PDF iframe can follow below when show_catalog_pdf_preview is on --}}
+            {{-- Image scroll first; PDF pages render below as the same stacked catalog scroll --}}
             <x-lightbox :images="$previewPages">
                 <div class="space-y-4">
                     @foreach ($previewPages as $index => $image)
@@ -176,28 +176,8 @@
                 </div>
             </x-lightbox>
 
-            @if ($product->shouldShowCatalogPdfPreview())
-                <div class="mt-6 hairline-t pt-6">
-                    <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-                        <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Catalog PDF preview') }}</p>
-                        <a
-                            href="{{ $catalogPdf }}"
-                            target="_blank"
-                            rel="noopener"
-                            class="text-xs uppercase tracking-eyebrow text-ink underline-offset-4 hover:underline"
-                        >
-                            {{ __('Open / download PDF') }}
-                        </a>
-                    </div>
-                    <div class="overflow-hidden bg-surface">
-                        <iframe
-                            src="{{ $catalogPdf }}#toolbar=0&navpanes=0&view=FitH"
-                            title="{{ __('Catalog PDF preview') }}"
-                            class="h-[70vh] w-full border-0"
-                            loading="lazy"
-                        ></iframe>
-                    </div>
-                </div>
+            @if ($product->shouldShowCatalogPdfPreview() && $catalogPdf)
+                <x-catalog-pdf-scroller :url="$catalogPdf" :label="$product->t('name').' '.__('page')" />
             @endif
         </div>
 

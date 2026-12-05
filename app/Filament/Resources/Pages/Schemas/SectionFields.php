@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Pages\Schemas;
 
+use App\Support\ImageUploadHints;
+use App\Support\ImageUploadPresets;
 use App\Support\SectionCatalog;
 use App\Support\SiteLinks;
 use Filament\Actions\Action;
@@ -122,20 +124,23 @@ class SectionFields
      */
     public static function imageField(string $name, string $label, ?string $help = null): FileUpload
     {
-        return FileUpload::make($name)
-            ->label($label)
-            ->image()
-            ->directory('pages')
-            ->maxSize(4096)
-            ->fetchFileInformation(false)
-            ->getUploadedFileUsing(static function (BaseFileUpload $component, string $file, string|array|null $storedFileNames): ?array {
-                if (str_starts_with($file, '/') || str_starts_with($file, 'http')) {
-                    return ['name' => basename($file), 'size' => 0, 'type' => null, 'url' => $file];
-                }
+        $upload = ImageUploadPresets::pageContent(
+            FileUpload::make($name)
+                ->label($label)
+                ->directory('pages')
+                ->maxSize(4096)
+                ->fetchFileInformation(false)
+                ->getUploadedFileUsing(static function (BaseFileUpload $component, string $file, string|array|null $storedFileNames): ?array {
+                    if (str_starts_with($file, '/') || str_starts_with($file, 'http')) {
+                        return ['name' => basename($file), 'size' => 0, 'type' => null, 'url' => $file];
+                    }
 
-                return $component->getUploadedFile($file, $storedFileNames);
-            })
-            ->helperText($help);
+                    return $component->getUploadedFile($file, $storedFileNames);
+                }),
+            $help ?: ImageUploadHints::pageContent(),
+        );
+
+        return $upload;
     }
 
     /**

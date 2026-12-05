@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Collections\Schemas;
 
 use App\Support\ImageUploadHints;
+use App\Support\ImageUploadPresets;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -26,10 +27,10 @@ class CollectionForm
             TextInput::make('slug')->required()->unique(ignoreRecord: true),
             Textarea::make('description')->label('Description (EN)')->columnSpanFull(),
             Textarea::make('description_bn')->label('Description (BN)')->columnSpanFull(),
-            FileUpload::make('hero_image')
-                ->image()
-                ->directory('collections')
-                ->helperText(ImageUploadHints::collectionHero()),
+            ImageUploadPresets::landscape(
+                FileUpload::make('hero_image')->directory('collections'),
+                ImageUploadHints::collectionHero(),
+            ),
             Toggle::make('is_published')->default(true),
             DateTimePicker::make('starts_at'),
             DateTimePicker::make('ends_at'),

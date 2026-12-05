@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\Setting;
 use App\Support\ImageUploadHints;
+use App\Support\ImageUploadPresets;
 use App\Support\StaffAccess;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -79,16 +80,17 @@ class ManageSettings extends Page
             Tabs::make('Settings')->tabs([
                 Tab::make('General')->schema([
                     TextInput::make('brand_name'),
-                    FileUpload::make('logo')
-                        ->image()
-                        ->directory('brand')
-                        ->imagePreviewHeight('80')
-                        ->maxSize(2048)
-                        ->helperText(ImageUploadHints::logo()),
-                    FileUpload::make('favicon')
-                        ->image()
-                        ->directory('brand')
-                        ->helperText(ImageUploadHints::favicon()),
+                    ImageUploadPresets::logo(
+                        FileUpload::make('logo')
+                            ->directory('brand')
+                            ->maxSize(2048),
+                    ),
+                    ImageUploadPresets::square(
+                        FileUpload::make('favicon')
+                            ->directory('brand')
+                            ->maxSize(1024),
+                        ImageUploadHints::favicon(),
+                    ),
                     Toggle::make('announcement_enabled'),
                     TextInput::make('announcement')->columnSpanFull(),
                     TextInput::make('whatsapp'),

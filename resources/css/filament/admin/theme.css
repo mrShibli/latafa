@@ -157,6 +157,24 @@
 }
 
 /*
+ * Image upload previews: fill the aspect-ratio panel from the centre (no awkward corner crops).
+ */
+.fi-fo-file-upload .filepond--image-preview-wrapper,
+.fi-fo-file-upload .filepond--image-preview {
+    background: #f4f0ea;
+}
+
+.fi-fo-file-upload .filepond--image-preview img,
+.fi-fo-file-upload .filepond--image-clip img {
+    object-fit: cover !important;
+    object-position: center center !important;
+}
+
+.fi-fo-file-upload .filepond--root[data-style-panel-aspect-ratio] .filepond--drop-label {
+    min-height: 0;
+}
+
+/*
  * Admin top bar uses the storefront brand colour (#73123F / bg-brand).
  */
 .fi-topbar {
