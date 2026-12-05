@@ -5,7 +5,9 @@ namespace App\Filament\Resources\Redirects\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 
 class RedirectsTable
@@ -15,12 +17,16 @@ class RedirectsTable
         return $table
             ->columns([
                 TextColumn::make('from_path')
-                    ->searchable(),
+                    ->searchable()
+                    ->sortable(),
                 TextColumn::make('to_path')
                     ->searchable(),
                 TextColumn::make('status_code')
-                    ->numeric()
+                    ->label('Type')
                     ->sortable(),
+                IconColumn::make('is_active')
+                    ->label('Active')
+                    ->boolean(),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -31,7 +37,7 @@ class RedirectsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                //
+                TernaryFilter::make('is_active')->label('Active'),
             ])
             ->recordActions([
                 EditAction::make(),

@@ -1,7 +1,8 @@
 @props([
     'title',
-    'description',
+    'description' => null,
     'canonical' => null,
+    'hreflangFrom' => null,
     'image' => null,
     'type' => 'website',
     'price' => null,
@@ -24,6 +25,10 @@
         : $titleText.$suffix;
 
     $canonicalUrl = $canonical ?? url()->current();
+    $descriptionText = trim((string) ($description ?? ''));
+    if ($descriptionText === '') {
+        $descriptionText = trim((string) ($seoSettings['default_meta_description'] ?? ''));
+    }
 
     $defaultOg = $seoSettings['default_og'] ?? null;
 
@@ -35,13 +40,15 @@
 
     $googleVerification = trim((string) ($seoSettings['google_site_verification'] ?? ''));
     $bingVerification = trim((string) ($seoSettings['bing_site_verification'] ?? ''));
-    $hreflang = hreflang_urls($canonicalUrl);
+    $hreflang = hreflang_urls($hreflangFrom ?: $canonicalUrl);
     $ogLocale = locale_is_bn() ? 'bn_BD' : 'en_BD';
     $ogLocaleAlt = locale_is_bn() ? 'en_BD' : 'bn_BD';
 @endphp
 
 <title>{{ $pageTitle }}</title>
-<meta name="description" content="{{ $description }}">
+@if ($descriptionText !== '')
+    <meta name="description" content="{{ $descriptionText }}">
+@endif
 <meta name="robots" content="{{ $robots }}">
 <link rel="canonical" href="{{ $canonicalUrl }}">
 <link rel="alternate" hreflang="en" href="{{ $hreflang['en'] }}">
@@ -60,7 +67,9 @@
 <meta property="og:locale:alternate" content="{{ $ogLocaleAlt }}">
 <meta property="og:type" content="{{ $type }}">
 <meta property="og:title" content="{{ $pageTitle }}">
-<meta property="og:description" content="{{ $description }}">
+@if ($descriptionText !== '')
+    <meta property="og:description" content="{{ $descriptionText }}">
+@endif
 <meta property="og:url" content="{{ $canonicalUrl }}">
 <meta property="og:image" content="{{ $ogImage }}">
 @if ($price)
@@ -70,5 +79,7 @@
 
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ $pageTitle }}">
-<meta name="twitter:description" content="{{ $description }}">
+@if ($descriptionText !== '')
+    <meta name="twitter:description" content="{{ $descriptionText }}">
+@endif
 <meta name="twitter:image" content="{{ $ogImage }}">

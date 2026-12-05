@@ -3,14 +3,18 @@
 @php
     /** @var \App\Models\Collection $collection */
     /** @var \Illuminate\Support\Collection<int, \App\Models\Product> $products */
+    $editUrl = localized_route('edits.show', $collection);
+    $canonicalUrl = $collection->resolvedCanonical($editUrl);
 @endphp
 
 @push('meta')
     <x-seo.meta
         :title="$collection->t('meta_title', $collection->t('name'))"
         :description="$collection->t('meta_description', $collection->t('description'))"
-        :canonical="route('edits.show', $collection)"
+        :canonical="$canonicalUrl"
+        :hreflang-from="$editUrl"
         :image="$collection->hero_image"
+        :robots="$collection->robotsMeta()"
     />
 @endpush
 

@@ -85,7 +85,7 @@ class SeoController extends Controller
 
                     return str_starts_with($resolved, 'http') ? $resolved : url($resolved);
                 })($product->coverPath() ?: $product->primary_image),
-                'Latafa',
+                brand_name(),
             ];
         }
 

@@ -4,17 +4,22 @@
     /** @var \App\Models\Category $category */
     /** @var \Illuminate\Support\Collection<int, \App\Models\Product> $products */
     $collectionTitle = $category->t('meta_title', $category->t('name'));
-    $collectionDescription = $category->t('meta_description', $category->t('description', $category->t('name').' | Latafa'));
+    $collectionDescription = $category->t('meta_description', $category->t('description', $category->t('name').' | '.brand_name()));
     $collectionImage = $category->og_image
         ?: ($category->banner_image ?: ($category->image ?: '/images/lookbook/'.$category->slug.'.webp'));
+    $categoryUrl = localized_route('collections.show', $category);
+    $canonicalUrl = $category->resolvedCanonical($categoryUrl);
+    $brand = brand_name();
 @endphp
 
 @push('meta')
     <x-seo.meta
         :title="$collectionTitle"
         :description="$collectionDescription"
-        :canonical="route('collections.show', $category)"
+        :canonical="$canonicalUrl"
+        :hreflang-from="$categoryUrl"
         :image="$collectionImage"
+        :robots="$category->robotsMeta()"
     />
 @endpush
 
@@ -22,12 +27,12 @@
     <x-seo.jsonld :schema="[
         '@context' => 'https://schema.org',
         '@type' => 'CollectionPage',
-        'name' => $category->t('name').' | Latafa',
+        'name' => $category->t('name').' | '.$brand,
         'description' => $category->t('description'),
-        'url' => route('collections.show', $category),
+        'url' => $categoryUrl,
         'isPartOf' => [
             '@type' => 'WebSite',
-            'name' => 'Latafa',
+            'name' => $brand,
             'url' => url('/'),
         ],
         'breadcrumb' => [
@@ -37,13 +42,13 @@
                     '@type' => 'ListItem',
                     'position' => 1,
                     'name' => 'Home',
-                    'item' => route('home'),
+                    'item' => localized_route('home'),
                 ],
                 [
                     '@type' => 'ListItem',
                     'position' => 2,
                     'name' => $category->t('name'),
-                    'item' => route('collections.show', $category),
+                    'item' => $categoryUrl,
                 ],
             ],
         ],
@@ -53,7 +58,7 @@
 @section('content')
     <section class="mx-auto max-w-7xl px-5 pb-10 pt-16 md:px-10 md:pt-24">
         <nav aria-label="Breadcrumb" class="text-xs uppercase tracking-eyebrow text-muted">
-            <a href="{{ route('home') }}" class="transition-colors hover:text-accent">{{ __('Home') }}</a>
+            <a href="{{ localized_route('home') }}" class="transition-colors hover:text-accent">{{ __('Home') }}</a>
             <span class="mx-2">/</span>
             <span class="text-ink">{{ $category->t('name') }}</span>
         </nav>
@@ -64,7 +69,7 @@
                 <p class="mt-5 text-sm leading-relaxed text-muted">{{ $category->t('description') }}</p>
             </div>
 
-            <x-filter-drawer :action="route('collections.show', $category)" :fabrics="$fabrics" :filters="$filters" />
+            <x-filter-drawer :action="localized_route('collections.show', $category)" :fabrics="$fabrics" :filters="$filters" />
         </div>
     </section>
 

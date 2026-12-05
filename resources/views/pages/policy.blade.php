@@ -5,13 +5,24 @@
     /** @var string $title */
     /** @var string $slug */
     $sections = $page?->section('body')['sections'] ?? null;
+    $policyUrl = localized_route('policies.show', $slug);
+    $canonicalUrl = $page?->resolvedCanonical($policyUrl) ?? $policyUrl;
+    $policyTitle = $page?->t('meta_title', $title) ?: $title;
+    $policyDescription = $page?->t(
+        'meta_description',
+        brand_name().' '.$title.' — clear policies for Bangladesh shoppers.'
+    ) ?: brand_name().' '.$title.' — clear policies for Bangladesh shoppers.';
+    $policyRobots = $page?->robotsMeta() ?? 'index,follow';
 @endphp
 
 @push('meta')
     <x-seo.meta
-        :title="$title"
-        :description="'Latafa '.$title.' — clear policies for Bangladesh shoppers.'"
-        :canonical="route('policies.show', $slug)"
+        :title="$policyTitle"
+        :description="$policyDescription"
+        :canonical="$canonicalUrl"
+        :hreflang-from="$policyUrl"
+        :image="$page?->og_image ? media_url($page->og_image) : null"
+        :robots="$policyRobots"
     />
 @endpush
 

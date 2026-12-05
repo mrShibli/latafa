@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Models\Concerns\LogsActivity;
 use App\Support\Concerns\HasLocalizedAttributes;
+use App\Support\Concerns\HasSeoAttributes;
+use App\Support\Concerns\TouchesSitemap;
 use App\Support\SectionCatalog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -21,16 +23,33 @@ use Illuminate\Support\Collection;
 class Page extends Model
 {
     use HasLocalizedAttributes;
+    use HasSeoAttributes;
     use LogsActivity;
+    use TouchesSitemap;
 
     protected $fillable = [
         'slug', 'title', 'title_bn', 'is_published',
-        'meta_title', 'meta_title_bn', 'meta_description', 'meta_description_bn', 'og_image',
+        'meta_title', 'meta_title_bn', 'meta_description', 'meta_description_bn',
+        'robots_index', 'robots_follow', 'canonical_url', 'og_image',
     ];
+
+    /**
+     * @return list<string>
+     */
+    protected function sitemapTouchScopes(): array
+    {
+        return str_starts_with((string) $this->slug, 'policy-')
+            ? ['policies']
+            : ['pages'];
+    }
 
     protected function casts(): array
     {
-        return ['is_published' => 'boolean'];
+        return [
+            'is_published' => 'boolean',
+            'robots_index' => 'boolean',
+            'robots_follow' => 'boolean',
+        ];
     }
 
     public function sections(): HasMany

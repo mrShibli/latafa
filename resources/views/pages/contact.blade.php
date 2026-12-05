@@ -11,11 +11,17 @@
     $hours = $general['hours'] ?? 'Saturday–Thursday · 11:00 AM – 7:00 PM';
 @endphp
 
+@php
+    $contactUrl = localized_route('contact');
+@endphp
+
 @push('meta')
     <x-seo.meta
-        title="{{ $page->meta_title ?? 'Contact & Concierge' }}"
-        description="{{ $page->meta_description ?? 'WhatsApp concierge, customer care, and studio hours for Latafa Bangladesh.' }}"
-        :canonical="route('contact')"
+        title="{{ $page?->t('meta_title', $page?->t('title', 'Contact & Concierge')) ?? 'Contact & Concierge' }}"
+        description="{{ $page?->t('meta_description', 'WhatsApp concierge, customer care, and studio hours for Latafa Bangladesh.') ?? 'WhatsApp concierge, customer care, and studio hours for Latafa Bangladesh.' }}"
+        :canonical="$page?->resolvedCanonical($contactUrl) ?? $contactUrl"
+        :hreflang-from="$contactUrl"
+        :robots="$page?->robotsMeta() ?? 'index,follow'"
     />
 @endpush
 

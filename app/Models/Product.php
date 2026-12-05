@@ -8,6 +8,8 @@ use App\Models\Concerns\LogsActivity;
 use App\Services\CatalogPdfService;
 use App\Services\InventoryService;
 use App\Support\Concerns\HasLocalizedAttributes;
+use App\Support\Concerns\HasSeoAttributes;
+use App\Support\Concerns\TouchesSitemap;
 use App\Support\Pricing;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -52,8 +54,10 @@ use Illuminate\Support\Facades\Storage;
 class Product extends Model
 {
     use HasLocalizedAttributes;
+    use HasSeoAttributes;
     use LogsActivity;
     use SoftDeletes;
+    use TouchesSitemap;
 
     /** @var list<string> */
     public const MEDIA_FIELDS = ['cover_image', 'primary_image', 'hover_image', 'og_image', 'catalog_pdf'];
@@ -107,9 +111,20 @@ class Product extends Model
         'meta_title_bn',
         'meta_description',
         'meta_description_bn',
+        'robots_index',
+        'robots_follow',
+        'canonical_url',
         'og_image',
         'published_at',
     ];
+
+    /**
+     * @return list<string>
+     */
+    protected function sitemapTouchScopes(): array
+    {
+        return ['products'];
+    }
 
     protected static function booted(): void
     {
@@ -191,6 +206,8 @@ class Product extends Model
             'is_new' => 'boolean',
             'in_stock' => 'boolean',
             'track_inventory' => 'boolean',
+            'robots_index' => 'boolean',
+            'robots_follow' => 'boolean',
             'price_bdt' => 'integer',
             'cost_bdt' => 'integer',
             'profit_margin_percent' => 'float',

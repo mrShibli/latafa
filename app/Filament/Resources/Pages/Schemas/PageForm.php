@@ -60,6 +60,18 @@ class PageForm
                         ->image()
                         ->directory('seo')
                         ->helperText(ImageUploadHints::openGraph()),
+                    Toggle::make('robots_index')
+                        ->label('Allow indexing')
+                        ->default(true)
+                        ->helperText('When off, the page sends noindex and is excluded from the sitemap.'),
+                    Toggle::make('robots_follow')
+                        ->label('Allow following links')
+                        ->default(true),
+                    TextInput::make('canonical_url')
+                        ->label('Canonical URL override')
+                        ->url()
+                        ->helperText('Leave blank to use the locale-aware page URL.')
+                        ->columnSpanFull(),
                 ])
                 ->columns(2),
             Section::make('Sections')

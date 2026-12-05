@@ -5,11 +5,17 @@
     $intro = $page?->section('intro') ?? [];
 @endphp
 
+@php
+    $wholesaleUrl = localized_route('wholesale');
+@endphp
+
 @push('meta')
     <x-seo.meta
         :title="$page?->t('meta_title', $page?->t('title', 'Wholesale')) ?: 'Wholesale'"
         :description="$page?->t('meta_description', 'Wholesale partnership with Latafa for boutiques and retailers in Bangladesh.')"
-        :canonical="route('wholesale')"
+        :canonical="$page?->resolvedCanonical($wholesaleUrl) ?? $wholesaleUrl"
+        :hreflang-from="$wholesaleUrl"
+        :robots="$page?->robotsMeta() ?? 'index,follow'"
     />
 @endpush
 

@@ -93,6 +93,7 @@ class ManageSitemapTools extends Page
                     Toggle::make('include_products')->label('Include products'),
                     Toggle::make('include_collections')->label('Include collections / edits'),
                     Toggle::make('include_policies')->label('Include policy pages'),
+                    Toggle::make('include_pages')->label('Include custom CMS pages'),
                 ])
                 ->columns(2),
         ]);
@@ -122,6 +123,7 @@ class ManageSitemapTools extends Page
                 Action::make('regenerateProducts')->label('Products only')->action('regenerateProducts'),
                 Action::make('regenerateCategories')->label('Categories only')->action('regenerateCategories'),
                 Action::make('regenerateCollections')->label('Collections only')->action('regenerateCollections'),
+                Action::make('regeneratePages')->label('CMS pages only')->action('regeneratePages'),
             ])
                 ->label('Regenerate')
                 ->icon(Heroicon::OutlinedArrowPath)
@@ -186,6 +188,11 @@ class ManageSitemapTools extends Page
         $this->regenerateScope(['collections'], 'Collections sitemap regenerated');
     }
 
+    public function regeneratePages(): void
+    {
+        $this->regenerateScope(['pages'], 'CMS pages sitemap regenerated');
+    }
+
     public function resetRobots(): void
     {
         Setting::setValue('seo', 'robots', SeoController::defaultRobots());
@@ -248,6 +255,7 @@ class ManageSitemapTools extends Page
             'include_products' => (bool) ($data['include_products'] ?? true),
             'include_collections' => (bool) ($data['include_collections'] ?? true),
             'include_policies' => (bool) ($data['include_policies'] ?? true),
+            'include_pages' => (bool) ($data['include_pages'] ?? true),
         ]);
     }
 
@@ -263,6 +271,7 @@ class ManageSitemapTools extends Page
             'include_products' => $options['include_products'],
             'include_collections' => $options['include_collections'],
             'include_policies' => $options['include_policies'],
+            'include_pages' => $options['include_pages'],
         ]);
     }
 }

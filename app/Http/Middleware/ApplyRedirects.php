@@ -28,13 +28,17 @@ class ApplyRedirects
             return $next($request);
         }
 
-        $path = '/'.ltrim($request->path(), '/');
-        if ($path !== '/') {
-            $path = rtrim($path, '/') ?: '/';
-        }
+        $path = Redirect::normalizePath('/'.$request->path());
+        $candidates = array_values(array_unique(array_filter([
+            $path,
+            ltrim($path, '/'),
+            $request->getRequestUri(),
+            Redirect::normalizePath($request->getRequestUri()),
+        ])));
 
         $redirect = Redirect::query()
-            ->whereIn('from_path', [$path, ltrim($path, '/'), $request->getRequestUri()])
+            ->active()
+            ->whereIn('from_path', $candidates)
             ->first();
 
         if ($redirect) {

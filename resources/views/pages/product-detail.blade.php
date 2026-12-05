@@ -22,33 +22,36 @@
     $seoImage = $product->og_image
         ? ($product->mediaUrl($product->og_image) ?: $product->og_image)
         : $cover;
+    $productUrl = localized_route('products.show', $product);
+    $canonicalUrl = $product->resolvedCanonical($productUrl);
+    $orgName = brand_name();
     $breadcrumbItems = [
         [
             '@type' => 'ListItem',
             'position' => 1,
             'name' => 'Home',
-            'item' => route('home'),
+            'item' => localized_route('home'),
         ],
     ];
     if ($product->category) {
         $breadcrumbItems[] = [
             '@type' => 'ListItem',
             'position' => 2,
-            'name' => $product->category->name,
-            'item' => route('collections.show', $product->category),
+            'name' => $product->category->t('name'),
+            'item' => localized_route('collections.show', $product->category),
         ];
         $breadcrumbItems[] = [
             '@type' => 'ListItem',
             'position' => 3,
-            'name' => $product->name,
-            'item' => route('products.show', $product),
+            'name' => $product->t('name'),
+            'item' => $productUrl,
         ];
     } else {
         $breadcrumbItems[] = [
             '@type' => 'ListItem',
             'position' => 2,
-            'name' => $product->name,
-            'item' => route('products.show', $product),
+            'name' => $product->t('name'),
+            'item' => $productUrl,
         ];
     }
 @endphp
@@ -57,10 +60,12 @@
     <x-seo.meta
         :title="$seoTitle"
         :description="$seoDescription"
-        :canonical="route('products.show', $product)"
+        :canonical="$canonicalUrl"
+        :hreflang-from="$productUrl"
         :image="$seoImage"
         type="product"
         :price="$product->price_bdt"
+        :robots="$product->robotsMeta()"
     />
 @endpush
 
@@ -76,11 +81,11 @@
                 'image' => $previewPages,
                 'brand' => [
                     '@type' => 'Brand',
-                    'name' => 'Latafa',
+                    'name' => $orgName,
                 ],
                 'offers' => [
                     '@type' => 'Offer',
-                    'url' => route('products.show', $product),
+                    'url' => $productUrl,
                     'priceCurrency' => 'BDT',
                     'price' => $product->price_bdt,
                     'availability' => $product->in_stock

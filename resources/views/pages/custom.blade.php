@@ -2,6 +2,8 @@
 
 @php
     /** @var \App\Models\Page $page */
+    $pageUrl = localized_route('pages.show', $page->slug);
+    $canonicalUrl = $page->resolvedCanonical($pageUrl);
 @endphp
 
 @push('meta')
@@ -9,7 +11,9 @@
         :title="$page->t('meta_title', $page->t('title'))"
         :description="$page->t('meta_description', '')"
         :image="$page->og_image ? media_url($page->og_image) : null"
-        :canonical="route('pages.show', $page->slug)"
+        :canonical="$canonicalUrl"
+        :hreflang-from="$pageUrl"
+        :robots="$page->robotsMeta()"
     />
 @endpush
 

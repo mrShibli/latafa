@@ -11,7 +11,8 @@
     <x-seo.meta
         title="{{ $q !== '' ? 'Search: '.$q : 'Search' }}"
         description="{{ locale_is_bn() ? 'লাতাফার এথনিক ও ফেস্টিভ কালেকশন সার্চ করুন।' : 'Search Latafa ethnic and festive collections.' }}"
-        :canonical="route('search', array_filter(['q' => $q]))"
+        :canonical="localized_route('search', array_filter(['q' => $q]))"
+        :hreflang-from="localized_route('search')"
         robots="noindex,follow"
     />
 @endpush

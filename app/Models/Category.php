@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Models\Concerns\LogsActivity;
 use App\Support\Concerns\HasLocalizedAttributes;
+use App\Support\Concerns\HasSeoAttributes;
+use App\Support\Concerns\TouchesSitemap;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,7 +18,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Category extends Model
 {
     use HasLocalizedAttributes;
+    use HasSeoAttributes;
     use LogsActivity;
+    use TouchesSitemap;
 
     protected $fillable = [
         'name',
@@ -35,8 +39,19 @@ class Category extends Model
         'meta_title_bn',
         'meta_description',
         'meta_description_bn',
+        'robots_index',
+        'robots_follow',
+        'canonical_url',
         'og_image',
     ];
+
+    /**
+     * @return list<string>
+     */
+    protected function sitemapTouchScopes(): array
+    {
+        return ['categories'];
+    }
 
     protected function casts(): array
     {
@@ -45,6 +60,8 @@ class Category extends Model
             'show_in_nav' => 'boolean',
             'show_on_home' => 'boolean',
             'collection_settings' => 'array',
+            'robots_index' => 'boolean',
+            'robots_follow' => 'boolean',
         ];
     }
 

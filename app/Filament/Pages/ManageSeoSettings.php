@@ -64,6 +64,9 @@ class ManageSeoSettings extends Page
 
         return [
             'default_og' => $seo['default_og'] ?? null,
+            'default_meta_description' => $seo['default_meta_description'] ?? '',
+            'organization_name' => $seo['organization_name'] ?? '',
+            'organization_logo' => $seo['organization_logo'] ?? null,
             'google_site_verification' => $seo['google_site_verification'] ?? '',
             'bing_site_verification' => $seo['bing_site_verification'] ?? '',
             'head_scripts' => $seo['head_scripts'] ?? '',
@@ -80,7 +83,15 @@ class ManageSeoSettings extends Page
     public function form(Schema $schema): Schema
     {
         $notFound = NotFoundHit::query()->orderByDesc('hits')->limit(8)->get()
-            ->map(fn (NotFoundHit $hit): string => e($hit->path).' <span class="text-gray-500">('.$hit->hits.')</span>')
+            ->map(function (NotFoundHit $hit): string {
+                $createUrl = RedirectResource::getUrl('create', [
+                    'from_path' => $hit->path,
+                ]);
+
+                return e($hit->path)
+                    .' <span class="text-gray-500">('.$hit->hits.')</span>'
+                    .' · <a class="underline" href="'.e($createUrl).'">Create redirect</a>';
+            })
             ->implode('<br>');
 
         return $schema->components([
@@ -93,6 +104,7 @@ class ManageSeoSettings extends Page
                             '<div class="flex flex-wrap gap-3 text-sm">'
                             .'<a class="underline" href="'.e(ManageSitemapTools::getUrl()).'">Sitemap tools</a>'
                             .'<a class="underline" href="'.e(RedirectResource::getUrl()).'">Redirects</a>'
+                            .'<a class="underline" href="'.e(ManageSeoAudit::getUrl()).'">SEO audit</a>'
                             .'<a class="underline" href="'.e(ManageMetaPixel::getUrl()).'">Meta Pixel</a>'
                             .'<a class="underline" href="'.e(url('/feeds/facebook-catalog.csv')).'" target="_blank" rel="noopener">Facebook catalog feed</a>'
                             .'<a class="underline" href="'.e(url('/sitemap.xml')).'" target="_blank" rel="noopener">Public sitemap</a>'
@@ -109,6 +121,18 @@ class ManageSeoSettings extends Page
                         ->image()
                         ->directory('seo')
                         ->helperText(ImageUploadHints::defaultOpenGraph()),
+                    TextInput::make('default_meta_description')
+                        ->label('Default meta description')
+                        ->helperText('Fallback when a page has no description.')
+                        ->columnSpanFull(),
+                    TextInput::make('organization_name')
+                        ->label('Organization name')
+                        ->helperText('Used in Organization JSON-LD. Defaults to brand name.'),
+                    FileUpload::make('organization_logo')
+                        ->label('Organization logo')
+                        ->image()
+                        ->directory('seo')
+                        ->helperText('Used in Organization JSON-LD. Falls back to site logo.'),
                     TextInput::make('google_site_verification')
                         ->label('Google site verification')
                         ->helperText('Content value from Google Search Console meta tag.'),
@@ -116,7 +140,7 @@ class ManageSeoSettings extends Page
                         ->label('Bing site verification')
                         ->helperText('Content value from Bing Webmaster Tools meta tag.'),
                 ])
-                ->columns(3),
+                ->columns(2),
             Section::make('robots.txt')
                 ->schema([
                     Textarea::make('robots')
@@ -176,6 +200,9 @@ class ManageSeoSettings extends Page
 
         Setting::setMany('seo', [
             'default_og' => $data['default_og'] ?? null,
+            'default_meta_description' => $data['default_meta_description'] ?? '',
+            'organization_name' => $data['organization_name'] ?? '',
+            'organization_logo' => $data['organization_logo'] ?? null,
             'google_site_verification' => $data['google_site_verification'] ?? '',
             'bing_site_verification' => $data['bing_site_verification'] ?? '',
             'head_scripts' => $data['head_scripts'] ?? '',

@@ -55,6 +55,7 @@ class AdminPanelSmokeTest extends TestCase
             '/admin/delivery-gateways',
             '/admin/settings/checkout',
             '/admin/marketing/seo',
+            '/admin/seo-audit',
             '/admin/marketing/meta-pixel',
             '/admin/content/footer-and-menus',
             '/admin/system/storage',

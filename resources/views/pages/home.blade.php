@@ -1,34 +1,57 @@
 @extends('layouts.app')
 
+@php
+    $homeUrl = localized_route('home');
+    $brand = brand_name();
+    $seo = \App\Models\Setting::group('seo');
+    $general = \App\Models\Setting::group('general');
+    $orgName = trim((string) ($seo['organization_name'] ?? '')) ?: $brand;
+    $orgLogoPath = $seo['organization_logo'] ?? ($general['logo'] ?? null);
+    $orgLogo = media_url(is_string($orgLogoPath) ? $orgLogoPath : null) ?: '/images/lookbook/hero.webp';
+    $orgLogoUrl = str_starts_with((string) $orgLogo, 'http') ? $orgLogo : url($orgLogo);
+    $orgDescription = trim((string) ($seo['default_meta_description'] ?? ''))
+        ?: 'Bangladesh-designed women\'s ethnic and festive fashion.';
+    $sameAs = array_values(array_filter([
+        $general['instagram'] ?? null,
+        $general['facebook'] ?? null,
+    ]));
+@endphp
+
 @push('meta')
     <x-seo.meta
         title="{{ locale_is_bn() ? 'প্রিমিয়াম উইমেনস এথনিক ও ফেস্টিভ ফ্যাশন' : 'Premium women\'s ethnic and festive fashion' }}"
         description="{{ locale_is_bn() ? 'লাতাফা বাংলাদেশে ডিজাইন করা উইমেনস এথনিক ও ফেস্টিভ ওয়্যার। ডিজাইন, ফ্যাব্রিক ও ন্যায্য দামের ভারসাম্য।' : 'Latafa is a Bangladesh-designed women\'s ethnic and festive fashion brand. Design, fabric quality, and fair price in balance.' }}"
-        :canonical="route('home')"
+        :canonical="$homeUrl"
+        :hreflang-from="$homeUrl"
         image="/images/lookbook/hero.webp"
     />
 @endpush
+
+@php
+    $organizationSchema = array_filter([
+        '@type' => 'Organization',
+        'name' => $orgName,
+        'url' => url('/'),
+        'logo' => $orgLogoUrl,
+        'description' => $orgDescription,
+        'sameAs' => $sameAs !== [] ? $sameAs : null,
+    ], fn ($value) => $value !== null);
+@endphp
 
 @push('jsonld')
     <x-seo.jsonld :schema="[
         '@context' => 'https://schema.org',
         '@graph' => [
-            [
-                '@type' => 'Organization',
-                'name' => 'Latafa',
-                'url' => url('/'),
-                'logo' => url('/images/lookbook/hero.webp'),
-                'description' => 'Bangladesh-designed women\'s ethnic and festive fashion.',
-            ],
+            $organizationSchema,
             [
                 '@type' => 'WebSite',
-                'name' => 'Latafa',
+                'name' => $brand,
                 'url' => url('/'),
                 'potentialAction' => [
                     '@type' => 'SearchAction',
                     'target' => [
                         '@type' => 'EntryPoint',
-                        'urlTemplate' => url('/search').'?q={search_term_string}',
+                        'urlTemplate' => localized_route('search').'?q={search_term_string}',
                     ],
                     'query-input' => 'required name=search_term_string',
                 ],

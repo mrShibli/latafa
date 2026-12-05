@@ -16,6 +16,16 @@ class SitemapBuilder
 
     public const STORAGE_DIR = 'sitemaps';
 
+    /** Built-in CMS slugs already covered by the static sitemap group. */
+    public const BUILTIN_PAGE_SLUGS = [
+        'home',
+        'about',
+        'contact',
+        'faq',
+        'wholesale',
+        'size-guide',
+    ];
+
     /**
      * @return array{
      *     urls_per_file: int,
@@ -24,6 +34,7 @@ class SitemapBuilder
      *     include_products: bool,
      *     include_collections: bool,
      *     include_policies: bool,
+     *     include_pages: bool,
      *     feed_description_limit: int
      * }
      */
@@ -38,6 +49,7 @@ class SitemapBuilder
             'include_products' => (bool) ($saved['include_products'] ?? true),
             'include_collections' => (bool) ($saved['include_collections'] ?? true),
             'include_policies' => (bool) ($saved['include_policies'] ?? true),
+            'include_pages' => (bool) ($saved['include_pages'] ?? true),
             'feed_description_limit' => max(100, (int) ($saved['feed_description_limit'] ?? 5000)),
         ];
     }
@@ -226,7 +238,8 @@ class SitemapBuilder
      *     include_categories?: bool,
      *     include_products?: bool,
      *     include_collections?: bool,
-     *     include_policies?: bool
+     *     include_policies?: bool,
+     *     include_pages?: bool
      * }  $options
      * @return array<string, list<array{loc: string, priority: string, lastmod: string|null}>>
      */
@@ -238,6 +251,7 @@ class SitemapBuilder
             'products' => [],
             'collections' => [],
             'policies' => [],
+            'pages' => [],
         ];
 
         if ($options['include_static'] ?? true) {
@@ -253,6 +267,10 @@ class SitemapBuilder
 
         if ($options['include_categories'] ?? true) {
             foreach (Category::query()->active()->get() as $category) {
+                if (! $category->isIndexable()) {
+                    continue;
+                }
+
                 $groups['categories'] = array_merge(
                     $groups['categories'],
                     $this->localizedRouteEntries('collections.show', $category, '0.8', $category->updated_at)
@@ -262,6 +280,10 @@ class SitemapBuilder
 
         if ($options['include_products'] ?? true) {
             foreach (Product::query()->published()->get() as $product) {
+                if (! $product->isIndexable()) {
+                    continue;
+                }
+
                 $groups['products'] = array_merge(
                     $groups['products'],
                     $this->localizedRouteEntries('products.show', $product, '0.7', $product->updated_at)
@@ -271,6 +293,10 @@ class SitemapBuilder
 
         if ($options['include_collections'] ?? true) {
             foreach (Collection::query()->where('is_published', true)->get() as $collection) {
+                if (! $collection->isIndexable()) {
+                    continue;
+                }
+
                 $groups['collections'] = array_merge(
                     $groups['collections'],
                     $this->localizedRouteEntries('edits.show', $collection, '0.7', $collection->updated_at)
@@ -280,10 +306,33 @@ class SitemapBuilder
 
         if ($options['include_policies'] ?? true) {
             foreach (Page::query()->where('is_published', true)->where('slug', 'like', 'policy-%')->get() as $page) {
+                if (! $page->isIndexable()) {
+                    continue;
+                }
+
                 $slug = str_replace('policy-', '', $page->slug);
                 $groups['policies'] = array_merge(
                     $groups['policies'],
                     $this->localizedRouteEntries('policies.show', $slug, '0.4', $page->updated_at)
+                );
+            }
+        }
+
+        if ($options['include_pages'] ?? true) {
+            foreach (
+                Page::query()
+                    ->where('is_published', true)
+                    ->where('slug', 'not like', 'policy-%')
+                    ->whereNotIn('slug', self::BUILTIN_PAGE_SLUGS)
+                    ->get() as $page
+            ) {
+                if (! $page->isIndexable()) {
+                    continue;
+                }
+
+                $groups['pages'] = array_merge(
+                    $groups['pages'],
+                    $this->localizedRouteEntries('pages.show', $page->slug, '0.5', $page->updated_at)
                 );
             }
         }

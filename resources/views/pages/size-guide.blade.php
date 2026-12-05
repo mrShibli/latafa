@@ -6,11 +6,17 @@
     $intro = $page?->section('intro') ?? [];
 @endphp
 
+@php
+    $sizeGuideUrl = localized_route('size-guide');
+@endphp
+
 @push('meta')
     <x-seo.meta
-        title="Size Guide & Custom Stitching"
-        description="{{ locale_is_bn() ? 'লাতাফা সাইজ চার্ট ও কাস্টম স্টিচিং গাইড।' : 'Latafa size chart and custom stitching guide for ethnic wear in Bangladesh.' }}"
-        :canonical="route('size-guide')"
+        title="{{ $page?->t('meta_title', $page?->t('title', 'Size Guide & Custom Stitching')) ?? 'Size Guide & Custom Stitching' }}"
+        description="{{ $page?->t('meta_description', locale_is_bn() ? 'লাতাফা সাইজ চার্ট ও কাস্টম স্টিচিং গাইড।' : 'Latafa size chart and custom stitching guide for ethnic wear in Bangladesh.') ?? (locale_is_bn() ? 'লাতাফা সাইজ চার্ট ও কাস্টম স্টিচিং গাইড।' : 'Latafa size chart and custom stitching guide for ethnic wear in Bangladesh.') }}"
+        :canonical="$page?->resolvedCanonical($sizeGuideUrl) ?? $sizeGuideUrl"
+        :hreflang-from="$sizeGuideUrl"
+        :robots="$page?->robotsMeta() ?? 'index,follow'"
     />
 @endpush
 

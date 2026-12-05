@@ -4,11 +4,17 @@
     /** @var \App\Models\Page $page */
 @endphp
 
+@php
+    $faqUrl = localized_route('faq');
+@endphp
+
 @push('meta')
     <x-seo.meta
         title="{{ $page->t('meta_title', $page->t('title', 'FAQ')) }}"
         description="{{ $page->t('meta_description', 'Frequently asked questions about Latafa orders, stitching, and delivery.') }}"
-        :canonical="route('faq')"
+        :canonical="$page->resolvedCanonical($faqUrl)"
+        :hreflang-from="$faqUrl"
+        :robots="$page->robotsMeta()"
     />
 @endpush
 
