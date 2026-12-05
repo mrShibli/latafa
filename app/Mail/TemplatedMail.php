@@ -53,6 +53,7 @@ class TemplatedMail extends Mailable implements ShouldQueue
             text: 'emails.templated-text',
             with: [
                 'brandName' => (string) (Setting::getValue('general', 'brand_name') ?: config('app.name')),
+                'brandLogoUrl' => media_url(media_setting_path(Setting::getValue('general', 'logo'))),
             ],
         );
     }

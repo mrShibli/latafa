@@ -119,6 +119,31 @@ class MediaStorageTest extends TestCase
         $this->assertSame(MediaStorage::R2, StoredFile::query()->where('path', $logo)->value('disk'));
     }
 
+    public function test_uploaded_logo_and_favicon_appear_on_the_storefront(): void
+    {
+        $this->seed();
+        $this->actingAs(User::query()->where('email', 'admin@latafa.com')->firstOrFail());
+
+        Livewire::test(ManageSettings::class)
+            ->fillForm([
+                'logo' => UploadedFile::fake()->image('logo.png', 120, 40),
+                'favicon' => UploadedFile::fake()->image('favicon.png', 32, 32),
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $logo = (string) Setting::getValue('general', 'logo');
+        $favicon = (string) Setting::getValue('general', 'favicon');
+        $logoUrl = media_url($logo);
+        $faviconUrl = media_url($favicon);
+
+        $home = $this->get(route('home'))->assertOk()->getContent();
+        $this->assertStringContainsString($logoUrl, $home);
+        $this->assertStringContainsString('rel="apple-touch-icon"', $home);
+        $this->assertStringContainsString($faviconUrl, $home);
+        $this->assertStringNotContainsString('>LATAFA</a>', $home);
+    }
+
     public function test_r2_cannot_be_switched_on_until_the_connection_test_passes(): void
     {
         $this->seed();

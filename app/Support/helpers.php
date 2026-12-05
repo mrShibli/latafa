@@ -129,3 +129,17 @@ if (! function_exists('media_url')) {
         return Storage::disk('media')->url($path);
     }
 }
+
+if (! function_exists('media_setting_path')) {
+    /**
+     * Normalize Filament FileUpload state (string or UUID-keyed array) to a storage path.
+     */
+    function media_setting_path(mixed $value): ?string
+    {
+        if (is_array($value)) {
+            $value = collect($value)->flatten()->first(fn ($item) => is_string($item) && $item !== '');
+        }
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+}

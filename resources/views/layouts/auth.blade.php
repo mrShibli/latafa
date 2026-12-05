@@ -24,11 +24,18 @@
                 height="1800"
             >
             <div class="absolute inset-0 bg-ink/25"></div>
-            <p class="absolute bottom-12 left-12 font-display text-4xl tracking-display text-canvas">LATAFA</p>
+            <x-brand-mark
+                as="p"
+                class="absolute bottom-12 left-12 font-display text-4xl tracking-display text-canvas"
+                img-class="h-12 w-auto max-w-[14rem] object-contain object-left brightness-0 invert"
+            />
         </div>
 
         <div class="flex flex-col justify-center px-6 py-16 md:px-16">
-            <a href="{{ route('home') }}" class="mb-12 font-display text-3xl tracking-display lg:hidden">LATAFA</a>
+            <x-brand-mark
+                class="mb-12 font-display text-3xl tracking-display text-ink lg:hidden"
+                img-class="h-9 w-auto max-w-[11rem] object-contain object-left"
+            />
             @yield('content')
         </div>
     </div>

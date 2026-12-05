@@ -11,7 +11,13 @@
             <td align="center">
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#FFFFFF;border:1px solid rgba(28,27,26,0.08);">
                     <tr>
-                        <td style="padding:28px 32px 8px;font-size:22px;letter-spacing:0.18em;text-transform:uppercase;">{{ $brandName }}</td>
+                        <td style="padding:28px 32px 8px;font-size:22px;letter-spacing:0.18em;text-transform:uppercase;">
+                            @if (! empty($brandLogoUrl))
+                                <img src="{{ $brandLogoUrl }}" alt="{{ $brandName }}" style="display:block;max-height:40px;max-width:180px;width:auto;height:auto;">
+                            @else
+                                {{ $brandName }}
+                            @endif
+                        </td>
                     </tr>
                     <tr>
                         <td style="padding:16px 32px 8px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.7;color:#3A3835;">

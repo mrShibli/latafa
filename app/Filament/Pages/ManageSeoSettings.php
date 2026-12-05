@@ -199,10 +199,10 @@ class ManageSeoSettings extends Page
         $data = $this->form->getState();
 
         Setting::setMany('seo', [
-            'default_og' => $data['default_og'] ?? null,
+            'default_og' => media_setting_path($data['default_og'] ?? null),
             'default_meta_description' => $data['default_meta_description'] ?? '',
             'organization_name' => $data['organization_name'] ?? '',
-            'organization_logo' => $data['organization_logo'] ?? null,
+            'organization_logo' => media_setting_path($data['organization_logo'] ?? null),
             'google_site_verification' => $data['google_site_verification'] ?? '',
             'bing_site_verification' => $data['bing_site_verification'] ?? '',
             'head_scripts' => $data['head_scripts'] ?? '',

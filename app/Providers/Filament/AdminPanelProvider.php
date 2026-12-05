@@ -8,6 +8,7 @@ use App\Filament\Pages\ManageSettings;
 use App\Filament\Pages\ManageSitemapTools;
 use App\Filament\Widgets\StatsOverview;
 use App\Http\Middleware\ResetStoredTablePageSize;
+use App\Models\Setting;
 use Filament\Auth\MultiFactor\Email\EmailAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -47,7 +48,18 @@ class AdminPanelProvider extends PanelProvider
             ->multiFactorAuthentication([
                 EmailAuthentication::make(),
             ])
-            ->brandName('Latafa')
+            ->brandName(fn (): string => brand_name())
+            ->brandLogo(function (): ?string {
+                $logo = media_setting_path(Setting::getValue('general', 'logo'));
+
+                return $logo ? media_url($logo) : null;
+            })
+            ->brandLogoHeight('2rem')
+            ->favicon(function (): string {
+                $favicon = media_setting_path(Setting::getValue('general', 'favicon'));
+
+                return $favicon ? (media_url($favicon) ?: asset('favicon.ico')) : asset('favicon.ico');
+            })
             ->spa()
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.admin.pwa-head'))
             ->renderHook(PanelsRenderHook::BODY_END, function (): View {

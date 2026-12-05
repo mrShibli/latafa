@@ -29,17 +29,15 @@
     class="sticky top-0 z-40"
 >
     <nav
-        class="relative z-30 grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 transition-all duration-500 md:h-20 md:px-10"
-        :class="scrolled
-            ? 'bg-canvas/95 backdrop-blur-md hairline-b'
-            : 'bg-canvas/80 backdrop-blur-sm md:bg-transparent md:backdrop-blur-none'"
+        class="relative z-30 grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-2 bg-[#73123F] px-4 text-white transition-all duration-500 md:h-20 md:px-10"
+        :class="scrolled ? 'shadow-sm' : ''"
         aria-label="Primary"
     >
         {{-- Left: burger (mobile) / categories (desktop) --}}
         <div class="flex min-w-0 items-center justify-start">
             <button
                 type="button"
-                class="inline-flex h-10 w-10 items-center justify-center text-ink md:hidden"
+                class="inline-flex h-10 w-10 items-center justify-center text-white md:hidden"
                 @click="toggleMenu()"
                 :aria-expanded="mobileOpen.toString()"
                 aria-controls="mobile-nav-drawer"
@@ -57,7 +55,7 @@
                 @foreach ($categories->take(4) as $category)
                     <a
                         href="{{ localized_route('collections.show', $category) }}"
-                        class="shrink-0 whitespace-nowrap text-xs uppercase tracking-eyebrow text-ink/80 transition-colors duration-300 hover:text-accent"
+                        class="shrink-0 whitespace-nowrap text-xs uppercase tracking-eyebrow text-white/85 transition-colors duration-300 hover:text-white"
                     >
                         {{ $category->t('name') }}
                     </a>
@@ -66,18 +64,16 @@
         </div>
 
         {{-- Center brand — constrained width so it never crowds icons --}}
-        <a
-            href="{{ localized_route('home') }}"
-            class="justify-self-center px-2 font-display text-[1.65rem] leading-none tracking-display text-ink md:text-4xl"
-        >
-            LATAFA
-        </a>
+        <x-brand-mark
+            class="justify-self-center px-2 font-display text-[1.65rem] leading-none tracking-display text-white md:text-4xl"
+            img-class="mx-auto h-8 w-auto max-w-[9rem] object-contain md:h-10 md:max-w-[11rem]"
+        />
 
         {{-- Right icons: Search → Bag → Account → Language --}}
         <div class="relative z-40 flex items-center justify-end gap-0.5 md:gap-1">
             <a
                 href="{{ localized_route('search') }}"
-                class="inline-flex h-10 w-10 items-center justify-center text-ink transition-colors hover:text-accent"
+                class="inline-flex h-10 w-10 items-center justify-center text-white transition-colors hover:text-white/80"
                 aria-label="{{ __('Search') }}"
             >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
@@ -90,7 +86,7 @@
                 type="button"
                 id="latafa-bag-button"
                 data-open-cart
-                class="relative inline-flex h-10 w-10 items-center justify-center text-ink transition-colors hover:text-accent"
+                class="relative inline-flex h-10 w-10 items-center justify-center text-white transition-colors hover:text-white/80"
                 aria-label="{{ __('Open cart') }}"
             >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
@@ -98,7 +94,7 @@
                     <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" stroke-linecap="round"/>
                 </svg>
                 <span
-                    class="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[9px] font-medium text-canvas"
+                    class="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[9px] font-medium text-[#73123F]"
                     x-show="$store.cart.count > 0"
                     x-cloak
                     x-text="$store.cart.count"
@@ -108,7 +104,7 @@
             @auth
                 <a
                     href="{{ route('account.index') }}"
-                    class="inline-flex h-10 w-10 items-center justify-center text-ink transition-colors hover:text-accent"
+                    class="inline-flex h-10 w-10 items-center justify-center text-white transition-colors hover:text-white/80"
                     aria-label="{{ __('Account') }}"
                 >
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
@@ -119,7 +115,7 @@
             @else
                 <a
                     href="{{ route('login') }}"
-                    class="inline-flex h-10 w-10 items-center justify-center text-ink transition-colors hover:text-accent"
+                    class="inline-flex h-10 w-10 items-center justify-center text-white transition-colors hover:text-white/80"
                     aria-label="{{ __('Sign In') }}"
                 >
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
@@ -131,7 +127,7 @@
 
             <a
                 href="{{ switch_locale_url($otherLocale) }}"
-                class="inline-flex h-10 items-center px-1.5 text-[10px] uppercase tracking-eyebrow text-ink transition-colors hover:text-accent"
+                class="inline-flex h-10 items-center px-1.5 text-[10px] uppercase tracking-eyebrow text-white transition-colors hover:text-white/80"
                 aria-label="{{ __('Switch language') }}"
                 title="{{ $otherLocale === 'bn' ? 'বাংলা' : 'English' }}"
             >
@@ -174,7 +170,11 @@
             data-lenis-prevent
         >
             <div class="flex h-16 items-center justify-between px-5 hairline-b">
-                <p class="font-display text-2xl tracking-display">LATAFA</p>
+                <x-brand-mark
+                    as="p"
+                    class="font-display text-2xl tracking-display text-ink"
+                    img-class="h-8 w-auto max-w-[9rem] object-contain object-left"
+                />
                 <button
                     type="button"
                     class="inline-flex h-10 w-10 items-center justify-center text-ink"

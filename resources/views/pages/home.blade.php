@@ -23,7 +23,6 @@
         description="{{ locale_is_bn() ? 'লাতাফা বাংলাদেশে ডিজাইন করা উইমেনস এথনিক ও ফেস্টিভ ওয়্যার। ডিজাইন, ফ্যাব্রিক ও ন্যায্য দামের ভারসাম্য।' : 'Latafa is a Bangladesh-designed women\'s ethnic and festive fashion brand. Design, fabric quality, and fair price in balance.' }}"
         :canonical="$homeUrl"
         :hreflang-from="$homeUrl"
-        image="/images/lookbook/hero.webp"
     />
 @endpush
 

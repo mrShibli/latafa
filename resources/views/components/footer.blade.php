@@ -21,7 +21,11 @@
 <footer class="hairline-t mt-28 bg-canvas">
     <div class="mx-auto grid max-w-7xl gap-12 px-5 py-20 md:px-10 {{ $gridClass }}">
         <div>
-            <p class="font-display text-3xl tracking-display">{{ $general['brand_name'] ?? 'Latafa' }}</p>
+            <x-brand-mark
+                as="p"
+                class="font-display text-3xl tracking-display text-ink"
+                img-class="h-10 w-auto max-w-[12rem] object-contain object-left"
+            />
             <p class="mt-4 max-w-xs text-sm leading-relaxed text-muted">
                 {{ localized_content($footer, 'tagline') }}
             </p>

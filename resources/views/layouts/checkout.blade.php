@@ -24,7 +24,10 @@
             <a href="{{ route('home') }}" class="text-xs uppercase tracking-eyebrow text-muted transition-colors hover:text-accent">
                 Continue Shopping
             </a>
-            <a href="{{ route('home') }}" class="font-display text-3xl tracking-display">LATAFA</a>
+            <x-brand-mark
+                class="font-display text-3xl tracking-display text-ink"
+                img-class="h-9 w-auto max-w-[11rem] object-contain"
+            />
             <span class="w-28 text-right text-xs uppercase tracking-eyebrow text-muted">Secure Checkout</span>
         </div>
     </header>

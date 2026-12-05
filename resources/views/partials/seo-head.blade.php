@@ -8,4 +8,5 @@
     }
 @endphp
 <link rel="icon" href="{{ $faviconUrl }}" sizes="any">
+<link rel="apple-touch-icon" href="{{ $faviconUrl }}">
 {!! $seoSettings['head_scripts'] ?? '' !!}
