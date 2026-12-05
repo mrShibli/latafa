@@ -22,10 +22,6 @@
 /public/js/filament
 /public/storage
 /storage/*.key
-/storage/framework/*
-!/storage/framework/.gitignore
-/storage/logs/*
-!/storage/logs/.gitignore
 /storage/pail
 /vendor
 _ide_helper.php
