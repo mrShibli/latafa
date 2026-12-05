@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Exceptions\InsufficientStockException;
+use App\Filament\Resources\Orders\Pages\CreateOrder;
 use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Filament\Resources\Orders\RelationManagers\OrderItemsRelationManager;
 use App\Models\Coupon;
@@ -179,6 +180,48 @@ class InventoryIntegrityTest extends TestCase
 
         $this->assertSame(0, $this->product->fresh()->stock_qty);
         $this->assertSame(1000 * 2 + $this->product->price_bdt, $order->fresh()->subtotal_bdt);
+    }
+
+    public function test_admin_can_select_products_when_creating_an_order(): void
+    {
+        $this->actingAs(User::query()->where('email', 'admin@latafa.com')->firstOrFail());
+        $this->product->update(['price_bdt' => 1500, 'stock_qty' => 5]);
+
+        Livewire::test(CreateOrder::class)
+            ->assertFormFieldExists('items')
+            ->fillForm([
+                'customer_name' => 'Phone Order Buyer',
+                'phone' => '01799998888',
+                'district' => 'Gazipur',
+                'address' => 'Board Bazar',
+                'payment_method' => 'cod',
+                'payment_status' => 'unpaid',
+                'shipping_bdt' => 80,
+                'discount_bdt' => 0,
+                'advance_bdt' => 0,
+                'status' => 'pending_confirmation',
+                'items' => [
+                    [
+                        'product_id' => $this->product->id,
+                        'product_name' => $this->product->name,
+                        'product_slug' => $this->product->slug,
+                        'stitching' => 'unstitched',
+                        'unit_price_bdt' => 1500,
+                        'quantity' => 2,
+                    ],
+                ],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $order = Order::query()->where('customer_name', 'Phone Order Buyer')->first();
+        $this->assertNotNull($order);
+        $this->assertCount(1, $order->items);
+        $this->assertSame(3000, $order->subtotal_bdt);
+        $this->assertSame(3080, $order->total_bdt);
+        $this->assertSame(3, $this->product->fresh()->stock_qty);
+        $this->assertNotNull($order->stock_deducted_at);
     }
 
     public function test_stock_count_records_the_difference_and_balance(): void

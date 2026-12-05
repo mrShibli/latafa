@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Orders\Pages;
 
+use App\Exceptions\InsufficientStockException;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
 use App\Services\InventoryService;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateOrder extends CreateRecord
@@ -17,6 +19,9 @@ class CreateOrder extends CreateRecord
      */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        // Line items are persisted via the repeater relationship, not mass-assignment.
+        unset($data['items']);
+
         if (blank($data['number'] ?? null)) {
             $data['number'] = Order::generateNumber();
         }
@@ -38,10 +43,25 @@ class CreateOrder extends CreateRecord
     }
 
     /**
-     * Starts the stock hold so line items added afterwards deduct stock as they are added.
+     * Line items are saved after the order row; then hold stock and sync totals.
+     * Filament already wraps create in a DB transaction — halt(true) rolls it back on stock failure.
      */
     protected function afterCreate(): void
     {
-        app(InventoryService::class)->deductForOrder($this->getRecord());
+        /** @var Order $order */
+        $order = $this->getRecord();
+
+        try {
+            $order->recalculateTotals();
+            app(InventoryService::class)->deductForOrder($order->fresh(['items']));
+        } catch (InsufficientStockException $exception) {
+            Notification::make()
+                ->title('Not enough stock')
+                ->body($exception->getMessage())
+                ->danger()
+                ->send();
+
+            $this->halt(shouldRollbackDatabaseTransaction: true);
+        }
     }
 }

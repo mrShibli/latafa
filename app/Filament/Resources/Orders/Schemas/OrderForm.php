@@ -4,12 +4,17 @@ namespace App\Filament\Resources\Orders\Schemas;
 
 use App\Filament\Resources\Orders\Tables\OrdersTable;
 use App\Models\Coupon;
+use App\Models\Product;
 use App\Services\Courier\CourierManager;
 use App\Support\BangladeshDistricts;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class OrderForm
@@ -32,15 +37,78 @@ class OrderForm
                         ->searchable()
                         ->required()
                         ->live(onBlur: true)
-                        ->afterStateUpdated(function ($state, callable $set): void {
+                        ->afterStateUpdated(function ($state, Set $set, Get $get): void {
                             if (filled($state)) {
                                 $set('shipping_bdt', BangladeshDistricts::shippingFee((string) $state));
+                                self::recalcTotal($get, $set);
                             }
                         }),
                     Textarea::make('address')->rows(3)->required()->columnSpanFull(),
                     Textarea::make('delivery_note')->rows(2)->columnSpanFull(),
                 ])
                 ->columns(2),
+
+            Section::make('Products')
+                ->description('Select products for this order. Subtotal updates from the lines below.')
+                ->schema([
+                    Repeater::make('items')
+                        ->relationship()
+                        ->hiddenLabel()
+                        ->defaultItems(1)
+                        ->minItems(1)
+                        ->addActionLabel('Add product')
+                        ->reorderable(false)
+                        ->columns(2)
+                        ->live()
+                        ->afterStateUpdated(fn (Get $get, Set $set) => self::recalcSubtotalFromItems($get, $set))
+                        ->schema([
+                            Select::make('product_id')
+                                ->label('Product')
+                                ->searchable()
+                                ->preload()
+                                ->required()
+                                ->options(fn (): array => Product::query()->orderBy('name')->pluck('name', 'id')->all())
+                                ->live()
+                                ->afterStateUpdated(function ($state, Set $set, Get $get): void {
+                                    $product = Product::query()->find($state);
+                                    if (! $product) {
+                                        return;
+                                    }
+                                    $set('product_name', $product->name);
+                                    $set('product_slug', $product->slug);
+                                    $set('image', $product->coverUrl() ?: $product->primary_image);
+                                    $set('unit_price_bdt', $product->price_bdt);
+                                    self::recalcSubtotalFromItems($get, $set);
+                                })
+                                ->columnSpanFull(),
+                            TextInput::make('product_name')->required(),
+                            Select::make('stitching')
+                                ->options([
+                                    'unstitched' => 'Unstitched',
+                                    'stitched' => 'Stitched',
+                                ])
+                                ->default('unstitched')
+                                ->required(),
+                            TextInput::make('size'),
+                            TextInput::make('unit_price_bdt')
+                                ->label('Unit price')
+                                ->numeric()
+                                ->prefix('BDT')
+                                ->required()
+                                ->live(onBlur: true)
+                                ->afterStateUpdated(fn (Get $get, Set $set) => self::recalcSubtotalFromItems($get, $set)),
+                            TextInput::make('quantity')
+                                ->numeric()
+                                ->minValue(1)
+                                ->default(1)
+                                ->required()
+                                ->live(onBlur: true)
+                                ->afterStateUpdated(fn (Get $get, Set $set) => self::recalcSubtotalFromItems($get, $set)),
+                            Hidden::make('product_slug'),
+                            Hidden::make('image'),
+                        ]),
+                ])
+                ->visibleOn('create'),
 
             Section::make('Payment & advance')
                 ->description('Record method after the confirmation call. Apply a coupon or set a manual discount. Advance paid updates due balance.')
@@ -71,7 +139,7 @@ class OrderForm
                             ->all())
                         ->placeholder('Select coupon')
                         ->live()
-                        ->afterStateUpdated(function ($state, callable $get, callable $set): void {
+                        ->afterStateUpdated(function ($state, Get $get, Set $set): void {
                             if (! filled($state)) {
                                 return;
                             }
@@ -90,21 +158,22 @@ class OrderForm
                         ->prefix('BDT')
                         ->default(0)
                         ->live(onBlur: true)
-                        ->afterStateUpdated(fn ($state, callable $get, callable $set) => self::recalcTotal($get, $set)),
+                        ->afterStateUpdated(fn ($state, Get $get, Set $set) => self::recalcTotal($get, $set))
+                        ->helperText('Filled automatically from products when creating an order.'),
                     TextInput::make('shipping_bdt')
                         ->label('Shipping')
                         ->numeric()
                         ->prefix('BDT')
                         ->default(0)
                         ->live(onBlur: true)
-                        ->afterStateUpdated(fn ($state, callable $get, callable $set) => self::recalcTotal($get, $set)),
+                        ->afterStateUpdated(fn ($state, Get $get, Set $set) => self::recalcTotal($get, $set)),
                     TextInput::make('discount_bdt')
                         ->label('Discount')
                         ->numeric()
                         ->prefix('BDT')
                         ->default(0)
                         ->live(onBlur: true)
-                        ->afterStateUpdated(fn ($state, callable $get, callable $set) => self::recalcTotal($get, $set))
+                        ->afterStateUpdated(fn ($state, Get $get, Set $set) => self::recalcTotal($get, $set))
                         ->helperText('Manual override, or filled by coupon above.'),
                     TextInput::make('total_bdt')
                         ->label('Total')
@@ -112,7 +181,7 @@ class OrderForm
                         ->prefix('BDT')
                         ->default(0)
                         ->live(onBlur: true)
-                        ->afterStateUpdated(function ($state, callable $get, callable $set): void {
+                        ->afterStateUpdated(function ($state, Get $get, Set $set): void {
                             self::recalcDue($get, $set);
                             self::syncPaymentStatus($get, $set);
                         }),
@@ -123,7 +192,7 @@ class OrderForm
                         ->default(0)
                         ->minValue(0)
                         ->live(onBlur: true)
-                        ->afterStateUpdated(function ($state, callable $get, callable $set): void {
+                        ->afterStateUpdated(function ($state, Get $get, Set $set): void {
                             self::recalcDue($get, $set);
                             self::syncPaymentStatus($get, $set);
                         })
@@ -133,7 +202,7 @@ class OrderForm
                         ->prefix('BDT')
                         ->disabled()
                         ->dehydrated(false)
-                        ->afterStateHydrated(function (TextInput $component, callable $get): void {
+                        ->afterStateHydrated(function (TextInput $component, Get $get): void {
                             $component->state(max(0, (int) $get('total_bdt') - (int) $get('advance_bdt')));
                         })
                         ->helperText('Remaining to collect (COD or later payment).'),
@@ -160,7 +229,7 @@ class OrderForm
                         ->placeholder('Select Pathao or Steadfast')
                         ->helperText('Couriers enabled under Delivery → Couriers & charges. Then click Assign courier in the header.')
                         ->dehydrated(false)
-                        ->visible(fn (callable $get): bool => blank($get('consignment_id'))),
+                        ->visible(fn (Get $get): bool => blank($get('consignment_id'))),
                     TextInput::make('courier_provider')->label('Assigned provider')->disabled()->dehydrated(false),
                     TextInput::make('consignment_id')->label('Consignment ID')->disabled()->dehydrated(false),
                     TextInput::make('courier_status')->label('Courier status')->disabled()->dehydrated(false),
@@ -172,6 +241,30 @@ class OrderForm
                 ->columns(2)
                 ->visibleOn('edit'),
         ]);
+    }
+
+    public static function recalcSubtotalFromItems(Get $get, Set $set): void
+    {
+        $atRoot = is_array($get('items'));
+        $items = $atRoot ? $get('items') : ($get('../../items') ?? []);
+
+        $subtotal = collect($items ?? [])->sum(
+            fn ($row): int => is_array($row)
+                ? (int) ($row['unit_price_bdt'] ?? 0) * (int) ($row['quantity'] ?? 0)
+                : 0
+        );
+
+        if (! $atRoot) {
+            $set('../../subtotal_bdt', $subtotal);
+            $total = max(0, $subtotal + (int) $get('../../shipping_bdt') - (int) $get('../../discount_bdt'));
+            $set('../../total_bdt', $total);
+            $set('../../due_preview', max(0, $total - (int) $get('../../advance_bdt')));
+
+            return;
+        }
+
+        $set('subtotal_bdt', $subtotal);
+        self::recalcTotal($get, $set);
     }
 
     protected static function recalcTotal(callable $get, callable $set): void
