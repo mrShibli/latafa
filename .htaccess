@@ -9,9 +9,19 @@
     RewriteCond %{HTTPS} !=on
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-    # strip accidental /public from the browser URL
-    RewriteRule ^public/(.*)$ /$1 [L,R=301]
+    # Never show /public in the browser URL
+    RewriteCond %{THE_REQUEST} \s/+public/ [NC]
+    RewriteRule ^public/(.*)$ /$1 [R=301,L]
 
-    # route everything through Laravel's public folder
+    # Existing files/folders under public/ (css, build, images, …)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{DOCUMENT_ROOT}/public/$1 -f [OR]
+    RewriteCond %{DOCUMENT_ROOT}/public/$1 -d
     RewriteRule ^(.*)$ public/$1 [L]
+
+    # Everything else → Laravel front controller
+    # (do NOT rewrite to public/PATH — LiteSpeed turns that into /public/… redirects)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ public/index.php [L]
 </IfModule>

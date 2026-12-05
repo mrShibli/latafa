@@ -16,14 +16,14 @@ use App\Http\Controllers\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/admin/manifest.webmanifest', function () {
-    return response(file_get_contents(public_path('admin/manifest.webmanifest')), 200, [
+    return response(file_get_contents(public_path('pwa/admin/manifest.webmanifest')), 200, [
         'Content-Type' => 'application/manifest+json',
         'Cache-Control' => 'public, max-age=3600',
     ]);
 })->name('admin.pwa.manifest');
 
 Route::get('/admin/sw.js', function () {
-    return response(file_get_contents(public_path('admin/sw.js')), 200, [
+    return response(file_get_contents(public_path('pwa/admin/sw.js')), 200, [
         'Content-Type' => 'application/javascript; charset=UTF-8',
         'Service-Worker-Allowed' => '/admin',
         'Cache-Control' => 'no-cache',
@@ -31,7 +31,7 @@ Route::get('/admin/sw.js', function () {
 })->name('admin.pwa.sw');
 
 Route::get('/admin/offline.html', function () {
-    return response(file_get_contents(public_path('admin/offline.html')), 200, [
+    return response(file_get_contents(public_path('pwa/admin/offline.html')), 200, [
         'Content-Type' => 'text/html; charset=UTF-8',
         'Cache-Control' => 'public, max-age=3600',
     ]);
@@ -39,7 +39,7 @@ Route::get('/admin/offline.html', function () {
 
 Route::get('/admin/icons/{file}', function (string $file) {
     abort_unless(preg_match('/^(icon|maskable)-\d+\.png$|^apple-touch-icon\.png$/', $file) === 1, 404);
-    $path = public_path('admin/icons/'.$file);
+    $path = public_path('pwa/admin/icons/'.$file);
     abort_unless(is_file($path), 404);
 
     return response(file_get_contents($path), 200, [
