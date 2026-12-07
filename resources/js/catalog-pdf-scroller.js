@@ -40,6 +40,13 @@ export function createCatalogPdfScroller(options) {
     const url = String(options?.url || '');
     const label = String(options?.label || 'Catalog page');
 
+    // Keep non-plain objects (PDFDocumentProxy uses ES #private fields, IntersectionObserver, Promise)
+    // outside Alpine's reactive Proxy so `this.#field` access never fails.
+    let pdfDoc = null;
+    let observer = null;
+    let renderQueue = Promise.resolve();
+    let initialized = false;
+
     return {
         url,
         label,
@@ -47,13 +54,15 @@ export function createCatalogPdfScroller(options) {
         errorMessage: '',
         pageCount: 0,
         pages: [],
-        pdfDoc: null,
-        observer: null,
-        renderQueue: Promise.resolve(),
         maxConcurrent: 2,
         activeRenders: 0,
 
         async init() {
+            if (initialized) {
+                return;
+            }
+            initialized = true;
+
             if (! this.url) {
                 this.status = 'error';
                 this.errorMessage = 'Catalog file missing.';
@@ -63,8 +72,8 @@ export function createCatalogPdfScroller(options) {
 
             try {
                 await ensurePdfWorker();
-                this.pdfDoc = await this.openDocument(this.resolveUrl(this.url));
-                this.pageCount = this.pdfDoc.numPages;
+                pdfDoc = await this.openDocument(this.resolveUrl(this.url));
+                this.pageCount = pdfDoc.numPages;
                 this.pages = Array.from({ length: this.pageCount }, (_, i) => ({
                     num: i + 1,
                     width: 1200,
@@ -152,19 +161,19 @@ export function createCatalogPdfScroller(options) {
         },
 
         destroy() {
-            this.observer?.disconnect();
-            this.observer = null;
+            observer?.disconnect();
+            observer = null;
             try {
-                this.pdfDoc?.destroy();
+                pdfDoc?.destroy();
             } catch {
                 // ignore
             }
-            this.pdfDoc = null;
+            pdfDoc = null;
         },
 
         setupObserver() {
-            this.observer?.disconnect();
-            this.observer = new IntersectionObserver(
+            observer?.disconnect();
+            observer = new IntersectionObserver(
                 (entries) => {
                     for (const entry of entries) {
                         if (! entry.isIntersecting) {
@@ -188,24 +197,24 @@ export function createCatalogPdfScroller(options) {
 
             this.$refs.scroller
                 ?.querySelectorAll('[data-page]')
-                ?.forEach((el) => this.observer.observe(el));
+                ?.forEach((el) => observer.observe(el));
         },
 
         enqueueRender(pageNum) {
             const page = this.pages[pageNum - 1];
-            if (! page || page.rendered || page.rendering || page.failed || ! this.pdfDoc) {
+            if (! page || page.rendered || page.rendering || page.failed || ! pdfDoc) {
                 return;
             }
 
             page.rendering = true;
-            this.renderQueue = this.renderQueue
+            renderQueue = renderQueue
                 .then(() => this.renderPage(pageNum))
                 .catch(() => {});
         },
 
         async renderPage(pageNum) {
             const meta = this.pages[pageNum - 1];
-            if (! meta || meta.rendered || ! this.pdfDoc) {
+            if (! meta || meta.rendered || ! pdfDoc) {
                 if (meta) {
                     meta.rendering = false;
                 }
@@ -219,7 +228,7 @@ export function createCatalogPdfScroller(options) {
 
             this.activeRenders++;
             try {
-                const pdfPage = await this.pdfDoc.getPage(pageNum);
+                const pdfPage = await pdfDoc.getPage(pageNum);
                 const base = pdfPage.getViewport({ scale: 1 });
                 const host = this.$refs.scroller?.querySelector(`[data-page="${pageNum}"]`);
                 const canvas = host?.querySelector('canvas');

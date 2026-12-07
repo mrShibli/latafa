@@ -13,7 +13,6 @@
 <div
     {{ $attributes->class($standalone ? '' : 'mt-6 hairline-t pt-6') }}
     x-data="catalogPdfScroller({ url: @js($url), label: @js($label) })"
-    x-init="init()"
 >
     <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
         <p class="text-xs uppercase tracking-eyebrow text-muted">{{ __('Catalog') }}</p>
