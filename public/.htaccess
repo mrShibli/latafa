@@ -1,3 +1,9 @@
+# PDF.js worker is an ES module — browsers reject application/octet-stream for .mjs Workers.
+<IfModule mod_mime.c>
+    AddType text/javascript .mjs
+    AddType application/javascript .mjs
+</IfModule>
+
 # Allow large catalog PDF uploads (300 MB). Hosts that ignore php_value still need matching php.ini.
 <IfModule mod_php.c>
     php_value upload_max_filesize 300M

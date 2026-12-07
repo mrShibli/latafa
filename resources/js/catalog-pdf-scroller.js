@@ -1,7 +1,34 @@
 import * as pdfjs from 'pdfjs-dist';
-import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
-pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
+let workerReady;
+
+/**
+ * LiteSpeed/Apache often serves .mjs as application/octet-stream, which blocks
+ * module Workers. Fetch the worker and re-host it as a JS blob URL.
+ */
+function ensurePdfWorker() {
+    if (workerReady) {
+        return workerReady;
+    }
+
+    workerReady = (async () => {
+        try {
+            const response = await fetch(pdfWorkerUrl);
+            if (! response.ok) {
+                throw new Error(`PDF worker HTTP ${response.status}`);
+            }
+            const code = await response.text();
+            const blob = new Blob([code], { type: 'text/javascript' });
+            pdfjs.GlobalWorkerOptions.workerSrc = URL.createObjectURL(blob);
+        } catch (error) {
+            console.warn('PDF worker blob setup failed, falling back to asset URL', error);
+            pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+        }
+    })();
+
+    return workerReady;
+}
 
 /**
  * Renders a catalog PDF as stacked full-width page canvases (same scroll feel as image catalog).
@@ -35,6 +62,7 @@ export function createCatalogPdfScroller(options) {
             }
 
             try {
+                await ensurePdfWorker();
                 this.pdfDoc = await this.openDocument(this.resolveUrl(this.url));
                 this.pageCount = this.pdfDoc.numPages;
                 this.pages = Array.from({ length: this.pageCount }, (_, i) => ({
@@ -76,20 +104,33 @@ export function createCatalogPdfScroller(options) {
             if (message.includes('HTTP 403') || message.includes('HTTP 401')) {
                 return 'Catalog could not be loaded (access denied).';
             }
+            if (message.toLowerCase().includes('worker')) {
+                return 'Catalog viewer failed to start. Hard-refresh the page (Ctrl+F5) and try again.';
+            }
 
             return 'Could not open the catalog. Try Open / download PDF.';
         },
 
         /**
-         * Load via fetch into memory first (reliable across hosts that lack Range / stream support),
-         * then fall back to pdf.js URL mode.
+         * Prefer progressive URL + Range loading (large catalogs ~50–300 MB).
+         * Fall back to a full download only when streaming fails.
          */
         async openDocument(pdfUrl) {
             try {
+                return await pdfjs.getDocument({
+                    url: pdfUrl,
+                    withCredentials: false,
+                    disableRange: false,
+                    disableStream: false,
+                    disableAutoFetch: true,
+                    verbosity: 0,
+                }).promise;
+            } catch (streamError) {
+                console.warn('Catalog PDF stream open failed, retrying full download', streamError);
+
                 const response = await fetch(pdfUrl, {
                     credentials: 'same-origin',
                     headers: { Accept: 'application/pdf' },
-                    cache: 'force-cache',
                 });
 
                 if (! response.ok) {
@@ -107,20 +148,6 @@ export function createCatalogPdfScroller(options) {
                 }
 
                 return await pdfjs.getDocument({ data, verbosity: 0 }).promise;
-            } catch (fetchError) {
-                console.warn('Catalog PDF fetch open failed, retrying URL mode', fetchError);
-
-                try {
-                    return await pdfjs.getDocument({
-                        url: pdfUrl,
-                        withCredentials: false,
-                        disableRange: true,
-                        disableStream: true,
-                        verbosity: 0,
-                    }).promise;
-                } catch (urlError) {
-                    throw fetchError;
-                }
             }
         },
 
