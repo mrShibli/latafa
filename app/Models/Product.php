@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -48,8 +49,8 @@ use Illuminate\Support\Facades\Storage;
  * @property bool $track_inventory
  * @property bool $in_stock
  * @property string $status
- * @property \Illuminate\Support\Carbon|null $published_at
- * @property \Illuminate\Support\Carbon|null $expected_at
+ * @property Carbon|null $published_at
+ * @property Carbon|null $expected_at
  * @property array<int, string>|null $enabled_sizes
  * @property string|null $measurements
  * @property string|null $care
@@ -383,6 +384,20 @@ class Product extends Model
             ->all();
     }
 
+    public function hasCatalogPdf(): bool
+    {
+        return filled($this->catalog_pdf);
+    }
+
+    public function catalogPageUrl(): ?string
+    {
+        if (! $this->hasCatalogPdf()) {
+            return null;
+        }
+
+        return localized_route('products.catalog', $this);
+    }
+
     public function catalogPdfUrl(): ?string
     {
         return $this->mediaUrl($this->catalog_pdf);
@@ -394,7 +409,7 @@ class Product extends Model
      */
     public function catalogPdfPreviewUrl(): ?string
     {
-        if (! filled($this->catalog_pdf)) {
+        if (! $this->hasCatalogPdf()) {
             return null;
         }
 

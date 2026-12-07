@@ -13,10 +13,9 @@
             ->all();
     }
     $cover = $product->coverUrl();
-    $catalogPdf = $product->catalogPdfUrl();
-    $catalogPdfPreview = $product->shouldShowCatalogPdfPreview() ? $product->catalogPdfPreviewUrl() : null;
+    $catalogPageUrl = $product->catalogPageUrl();
     $hasImagePreview = $previewPages !== [];
-    $hasCatalogPdfPreview = filled($catalogPdfPreview);
+    $hasCatalogPdf = filled($catalogPageUrl);
     $seoTitle = $product->t('meta_title', $product->t('name'));
     $seoDescription = $product->t(
         'meta_description',
@@ -157,7 +156,6 @@
         }"
     >
         <div class="md:col-span-3">
-            {{-- Images (if any), then PDF pages as the same vertical web scroll — no iframe --}}
             @if ($hasImagePreview)
                 <x-lightbox :images="$previewPages">
                     <div class="space-y-4">
@@ -179,17 +177,22 @@
                         @endforeach
                     </div>
                 </x-lightbox>
+            @elseif (! $hasCatalogPdf)
+                <div class="aspect-[2/3] w-full bg-surface"></div>
             @endif
 
-            @if ($hasCatalogPdfPreview)
-                <x-catalog-pdf-scroller
-                    :url="$catalogPdfPreview"
-                    :download-url="$catalogPdfPreview ?: $catalogPdf"
-                    :label="$product->t('name').' '.__('page')"
-                    :standalone="! $hasImagePreview"
-                />
-            @elseif (! $hasImagePreview)
-                <div class="aspect-[2/3] w-full bg-surface"></div>
+            @if ($hasCatalogPdf)
+                <div @class([
+                    'mt-6 hairline-t pt-6' => $hasImagePreview,
+                    'flex aspect-[2/3] w-full items-center justify-center bg-surface p-8' => ! $hasImagePreview,
+                ])>
+                    <a
+                        href="{{ $catalogPageUrl }}"
+                        @class(['btn-primary', 'max-w-xs' => ! $hasImagePreview])
+                    >
+                        {{ __('View Full Catalog') }}
+                    </a>
+                </div>
             @endif
         </div>
 

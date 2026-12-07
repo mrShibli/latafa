@@ -22,6 +22,7 @@ Route::get('/', [HomeController::class, 'index'])->name($name('home'));
 Route::get('/collections/{category:slug}', [CollectionController::class, 'show'])->name($name('collections.show'));
 Route::get('/edits/{collection:slug}', [EditController::class, 'show'])->name($name('edits.show'));
 Route::get('/products/{product:slug}', [ProductController::class, 'show'])->name($name('products.show'));
+Route::get('/products/{product:slug}/catalog', [ProductController::class, 'catalog'])->name($name('products.catalog'));
 Route::get('/products/{product:slug}/catalog.pdf', ProductCatalogPdfController::class)->name($name('products.catalog-pdf'));
 Route::get('/search', [SearchController::class, 'index'])->name($name('search'));
 Route::get('/size-guide', [PageController::class, 'sizeGuide'])->name($name('size-guide'));

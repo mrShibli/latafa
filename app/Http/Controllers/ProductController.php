@@ -10,10 +10,7 @@ class ProductController extends Controller
 {
     public function show(Product $product): View
     {
-        abort_unless(in_array($product->status, ['published', 'upcoming'], true), 404);
-        if ($product->status === 'published' && $product->published_at !== null && $product->published_at->isFuture()) {
-            abort(404);
-        }
+        $this->abortUnlessVisible($product);
 
         $product->load(['category', 'sizeChart', 'tags']);
 
@@ -35,5 +32,23 @@ class ProductController extends Controller
             'related' => $related,
             'inWishlist' => $inWishlist,
         ]);
+    }
+
+    public function catalog(Product $product): View
+    {
+        $this->abortUnlessVisible($product);
+        abort_unless($product->hasCatalogPdf(), 404);
+
+        return view('pages.product-catalog', [
+            'product' => $product,
+        ]);
+    }
+
+    protected function abortUnlessVisible(Product $product): void
+    {
+        abort_unless(in_array($product->status, ['published', 'upcoming'], true), 404);
+        if ($product->status === 'published' && $product->published_at !== null && $product->published_at->isFuture()) {
+            abort(404);
+        }
     }
 }

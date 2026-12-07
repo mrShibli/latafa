@@ -64,6 +64,82 @@ class CatalogPdfTest extends TestCase
         Storage::disk('public')->assertExists('catalogs/kept.pdf');
     }
 
+    public function test_product_detail_shows_view_full_catalog_button_instead_of_inline_preview_when_pdf_exists(): void
+    {
+        $product = Product::query()->published()->firstOrFail();
+        $product->update(['catalog_pdf' => 'catalogs/lookbook.pdf']);
+
+        $catalogPageUrl = route('products.catalog', $product);
+
+        $this->get(route('products.show', $product))
+            ->assertOk()
+            ->assertSee('View Full Catalog', false)
+            ->assertSee('href="'.$catalogPageUrl.'"', false)
+            ->assertDontSee('catalogPdfScroller(', false)
+            ->assertDontSee('Loading catalog…', false);
+
+        $bnCatalogPageUrl = route('bn.products.catalog', $product);
+
+        $this->get(route('bn.products.show', $product))
+            ->assertOk()
+            ->assertSee('View Full Catalog', false)
+            ->assertSee('href="'.$bnCatalogPageUrl.'"', false)
+            ->assertDontSee('catalogPdfScroller(', false);
+    }
+
+    public function test_product_detail_hides_view_full_catalog_button_when_no_pdf_is_uploaded(): void
+    {
+        $product = Product::query()->published()->firstOrFail();
+        $product->update(['catalog_pdf' => null]);
+
+        $this->get(route('products.show', $product))
+            ->assertOk()
+            ->assertDontSee('View Full Catalog', false)
+            ->assertDontSee(route('products.catalog', $product), false)
+            ->assertDontSee('catalogPdfScroller(', false);
+
+        $this->get(route('products.catalog', $product))->assertNotFound();
+    }
+
+    public function test_dedicated_catalog_page_renders_only_pdf_preview_for_published_product(): void
+    {
+        $product = Product::query()->published()->firstOrFail();
+        $product->update(['catalog_pdf' => 'catalogs/lookbook.pdf']);
+
+        $this->get(route('products.catalog', $product))
+            ->assertOk()
+            ->assertSee('catalogPdfScroller(', false)
+            ->assertSee($product->catalogPdfPreviewUrl(), false)
+            ->assertSee('Open / download PDF', false)
+            ->assertSee('href="'.route('products.show', $product).'"', false)
+            ->assertDontSee('Add to Bag', false)
+            ->assertDontSee('Buy Now', false);
+
+        $this->get(route('bn.products.catalog', $product))
+            ->assertOk()
+            ->assertSessionHas('locale', 'bn')
+            ->assertSee('catalogPdfScroller(', false)
+            ->assertSee(route('bn.products.catalog-pdf', $product, false), false);
+    }
+
+    public function test_dedicated_catalog_page_returns_404_for_draft_or_future_product(): void
+    {
+        $product = Product::query()->published()->firstOrFail();
+        $product->update([
+            'catalog_pdf' => 'catalogs/lookbook.pdf',
+            'status' => 'draft',
+        ]);
+
+        $this->get(route('products.catalog', $product))->assertNotFound();
+
+        $product->update([
+            'status' => 'published',
+            'published_at' => now()->addDay(),
+        ]);
+
+        $this->get(route('products.catalog', $product))->assertNotFound();
+    }
+
     protected function productWithPage(string $path): Product
     {
         Storage::disk('public')->put($path, UploadedFile::fake()->image('page.jpg', 40, 40)->getContent());

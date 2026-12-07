@@ -130,10 +130,6 @@ class ProductForm
                                             ->maxSize(307200)
                                             ->panelLayout('compact')
                                             ->columnSpanFull(),
-                                        Toggle::make('show_catalog_pdf_preview')
-                                            ->label('Show catalog scroll from PDF on the product page')
-                                            ->default(true)
-                                            ->helperText('Each PDF page stacks below the image gallery — same scroll feel as images, loaded as you scroll.'),
                                     ]),
                                 Section::make('Auto-build options')
                                     ->description('Only needed if you want the system to generate a PDF from images on save.')
