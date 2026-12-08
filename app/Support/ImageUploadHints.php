@@ -51,12 +51,12 @@ class ImageUploadHints
 
     public static function productGallery(): string
     {
-        return 'Extra product shots. Best size: 1600×2400 px · Ratio 2:3 each. Each image is cropped to the portrait box.';
+        return 'Extra product shots. Uploaded in original aspect ratio (portrait, square, or wide) without forced cropping.';
     }
 
     public static function catalogPages(): string
     {
-        return 'Lookbook pages for catalog PDF / PDP preview. Best size: 1200×1800 px · Ratio 2:3 (A4-friendly portrait).';
+        return 'Lookbook pages for product page & catalog PDF. Uploaded in original aspect ratio without forced cropping.';
     }
 
     public static function categoryTile(): string

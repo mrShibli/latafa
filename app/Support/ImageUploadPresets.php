@@ -15,20 +15,15 @@ class ImageUploadPresets
      */
     public static function productPortrait(FileUpload $upload, ?string $hint = null): FileUpload
     {
-        // Multi-image fields need a grid — panelAspectRatio on the dropzone becomes a giant empty column.
+        // Multi-image gallery uploads preserve their original aspect ratio without forced 2:3 cropping.
         if ($upload->isMultiple()) {
             return $upload
                 ->image()
                 ->imageEditor()
-                ->imageAspectRatio('2:3')
-                ->imageEditorAspectRatioOptions(['2:3', null])
+                ->imageEditorAspectRatioOptions([null, '2:3', '4:5', '1:1', '4:3', '16:9'])
                 ->panelLayout('grid')
                 ->imagePreviewHeight('160px')
-                ->imageResizeMode('cover')
-                ->imageResizeTargetWidth('1600')
-                ->imageResizeTargetHeight('2400')
-                ->imageResizeUpscale(false)
-                ->helperText($hint ?? ImageUploadHints::productCover());
+                ->helperText($hint ?? ImageUploadHints::productGallery());
         }
 
         return self::configure(
@@ -43,22 +38,17 @@ class ImageUploadPresets
     }
 
     /**
-     * Catalog lookbook pages (A4-friendly portrait).
-     * Uses a grid panel — never panelAspectRatio on the whole dropzone (that makes a huge empty tall box for multi-upload).
+     * Catalog lookbook pages (preserves original portrait, square, or wide spread dimensions).
+     * Uses a grid panel — never forces a 2:3 cover crop on upload.
      */
     public static function catalogPage(FileUpload $upload): FileUpload
     {
         return $upload
             ->image()
             ->imageEditor()
-            ->imageAspectRatio('2:3')
-            ->imageEditorAspectRatioOptions(['2:3', null])
+            ->imageEditorAspectRatioOptions([null, '2:3', '4:5', '1:1', '4:3', '16:9'])
             ->panelLayout('grid')
             ->imagePreviewHeight('160px')
-            ->imageResizeMode('cover')
-            ->imageResizeTargetWidth('1200')
-            ->imageResizeTargetHeight('1800')
-            ->imageResizeUpscale(false)
             ->helperText(ImageUploadHints::catalogPages());
     }
 
@@ -156,56 +146,44 @@ class ImageUploadPresets
     }
 
     /**
-     * Dual promo split cards (4:5 portrait, flexible editor ratios).
+     * Dual promo split cards (4:5 portrait, flexible editor ratios without forced upload crop).
      */
     public static function dualSplit(FileUpload $upload, ?string $hint = null): FileUpload
     {
         return $upload
             ->image()
             ->imageEditor()
-            ->imageEditorAspectRatioOptions(['4:5', '1:1', '3:4', '4:3', null])
+            ->imageEditorAspectRatioOptions([null, '4:5', '1:1', '3:4', '4:3'])
             ->panelAspectRatio('4:5')
             ->imagePreviewHeight('220px')
-            ->imageResizeMode('cover')
-            ->imageResizeTargetWidth('1200')
-            ->imageResizeTargetHeight('1500')
-            ->imageResizeUpscale(false)
             ->helperText($hint ?? ImageUploadHints::dualSplit());
     }
 
     /**
-     * Wide low-height campaign strips (21:9 / 16:6 panoramic).
+     * Wide low-height campaign strips (21:9 / 16:6 panoramic without forced upload crop).
      */
     public static function wideBanner(FileUpload $upload, ?string $hint = null): FileUpload
     {
         return $upload
             ->image()
             ->imageEditor()
-            ->imageEditorAspectRatioOptions(['21:9', '16:5', '16:9', null])
+            ->imageEditorAspectRatioOptions([null, '21:9', '16:5', '16:9'])
             ->panelAspectRatio('21:9')
             ->imagePreviewHeight('150px')
-            ->imageResizeMode('cover')
-            ->imageResizeTargetWidth('1920')
-            ->imageResizeTargetHeight('820')
-            ->imageResizeUpscale(false)
             ->helperText($hint ?? ImageUploadHints::wideBanner());
     }
 
     /**
-     * Collection / lookbook grid portrait tiles (3:4).
+     * Collection / lookbook grid portrait tiles (3:4 preview without forced upload crop).
      */
     public static function editorialPortrait(FileUpload $upload, ?string $hint = null): FileUpload
     {
         return $upload
             ->image()
             ->imageEditor()
-            ->imageEditorAspectRatioOptions(['3:4', '4:5', '1:1', '4:3', null])
+            ->imageEditorAspectRatioOptions([null, '3:4', '4:5', '1:1', '4:3'])
             ->panelAspectRatio('3:4')
             ->imagePreviewHeight('220px')
-            ->imageResizeMode('cover')
-            ->imageResizeTargetWidth('1200')
-            ->imageResizeTargetHeight('1600')
-            ->imageResizeUpscale(false)
             ->helperText($hint ?? ImageUploadHints::editorialPortrait());
     }
 

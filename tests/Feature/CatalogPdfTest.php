@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Product;
 use App\Services\CatalogPdfService;
+use App\Support\ImageUploadPresets;
+use Filament\Forms\Components\FileUpload;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -110,6 +112,14 @@ class CatalogPdfTest extends TestCase
 
         $this->assertStringContainsString('class="block h-auto w-full', $html);
         $this->assertStringNotContainsString('class="aspect-[2/3] w-full object-cover"', $html);
+
+        $catalogUpload = ImageUploadPresets::catalogPage(FileUpload::make('catalog_images')->multiple());
+        $galleryUpload = ImageUploadPresets::productPortrait(FileUpload::make('gallery')->multiple());
+
+        $this->assertNull($catalogUpload->getImageAspectRatio());
+        $this->assertNull($catalogUpload->getImageResizeMode());
+        $this->assertNull($galleryUpload->getImageAspectRatio());
+        $this->assertNull($galleryUpload->getImageResizeMode());
     }
 
     public function test_dedicated_catalog_page_renders_only_pdf_preview_for_published_product(): void
