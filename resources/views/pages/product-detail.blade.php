@@ -162,17 +162,26 @@
                         @foreach ($previewPages as $index => $image)
                             <button
                                 type="button"
-                                class="block w-full overflow-hidden bg-surface"
+                                class="group relative block w-full cursor-zoom-in overflow-hidden bg-surface"
                                 @click="show({{ $index }})"
+                                aria-label="{{ ($product->t('name') ?: $product->name).' — '.($index + 1) }}"
                             >
                                 <img
                                     src="{{ $image }}"
                                     alt="{{ $product->primary_image_alt ?: ($product->name.' catalog page '.($index + 1)) }}"
-                                    width="1200"
-                                    height="1800"
                                     loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
-                                    class="aspect-[2/3] w-full object-cover"
+                                    decoding="async"
+                                    class="block h-auto w-full transition-transform duration-500 ease-out group-hover:scale-[1.01]"
                                 >
+                                <span
+                                    class="pointer-events-none absolute bottom-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-canvas/85 text-ink opacity-0 shadow-sm transition-opacity duration-300 group-hover:opacity-100"
+                                    aria-hidden="true"
+                                >
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                        <circle cx="11" cy="11" r="6.5"/>
+                                        <path d="M16 16l4.5 4.5M11 8.5v5M8.5 11h5" stroke-linecap="round"/>
+                                    </svg>
+                                </span>
                             </button>
                         @endforeach
                     </div>

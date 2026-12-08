@@ -18,6 +18,9 @@ class CourierCredentials
         'steadfast.api_key',
         'steadfast.secret_key',
         'steadfast.webhook_secret',
+        'carrybee.client_secret',
+        'carrybee.client_context',
+        'carrybee.webhook_secret',
     ];
 
     /**
@@ -59,6 +62,18 @@ class CourierCredentials
                 'secret_key' => config('courier.steadfast.secret_key'),
                 'webhook_secret' => config('courier.steadfast.webhook_secret'),
                 'delivery_type' => config('courier.steadfast.delivery_type', 0),
+            ],
+            'carrybee' => [
+                'enabled' => false,
+                'client_id' => config('courier.carrybee.client_id'),
+                'client_secret' => config('courier.carrybee.client_secret'),
+                'client_context' => config('courier.carrybee.client_context'),
+                'store_id' => config('courier.carrybee.store_id'),
+                'environment' => config('courier.carrybee.environment', 'sandbox'),
+                'webhook_secret' => config('courier.carrybee.webhook_secret'),
+                'default_weight_grams' => config('courier.carrybee.default_weight_grams', 500),
+                'delivery_type' => config('courier.carrybee.delivery_type', 1),
+                'product_type' => config('courier.carrybee.product_type', 1),
             ],
         ];
     }
@@ -115,6 +130,14 @@ class CourierCredentials
         $urls = config('courier.pathao.base_urls', []);
 
         return $urls[$env] ?? $urls['sandbox'] ?? 'https://courier-api-sandbox.pathao.com';
+    }
+
+    public static function carrybeeBaseUrl(?string $environment = null): string
+    {
+        $env = $environment ?? (string) self::get('carrybee.environment', 'sandbox');
+        $urls = config('courier.carrybee.base_urls', []);
+
+        return $urls[$env] ?? $urls['sandbox'] ?? 'https://sandbox.carrybee.com';
     }
 
     public static function encryptValue(string $plain): string
@@ -198,6 +221,19 @@ class CourierCredentials
             'steadfast_webhook_secret' => '',
             'steadfast_webhook_secret_set' => self::hasSecret('steadfast.webhook_secret'),
             'steadfast_delivery_type' => data_get($all, 'steadfast.delivery_type', 0),
+            'carrybee_enabled' => (bool) data_get($all, 'carrybee.enabled', false),
+            'carrybee_environment' => data_get($all, 'carrybee.environment', 'sandbox'),
+            'carrybee_client_id' => data_get($all, 'carrybee.client_id'),
+            'carrybee_client_secret' => '',
+            'carrybee_client_secret_set' => self::hasSecret('carrybee.client_secret'),
+            'carrybee_client_context' => '',
+            'carrybee_client_context_set' => self::hasSecret('carrybee.client_context'),
+            'carrybee_store_id' => data_get($all, 'carrybee.store_id'),
+            'carrybee_webhook_secret' => '',
+            'carrybee_webhook_secret_set' => self::hasSecret('carrybee.webhook_secret'),
+            'carrybee_default_weight_grams' => data_get($all, 'carrybee.default_weight_grams', 500),
+            'carrybee_delivery_type' => data_get($all, 'carrybee.delivery_type', 1),
+            'carrybee_product_type' => data_get($all, 'carrybee.product_type', 1),
         ];
     }
 
@@ -208,7 +244,7 @@ class CourierCredentials
     protected static function normalizeIncoming(array $data): array
     {
         // Accept flat form keys from ManageDeliveryGateways
-        if (array_key_exists('pathao_enabled', $data) || array_key_exists('steadfast_enabled', $data)) {
+        if (array_key_exists('pathao_enabled', $data) || array_key_exists('steadfast_enabled', $data) || array_key_exists('carrybee_enabled', $data)) {
             return [
                 'default_provider' => $data['default_provider'] ?? 'pathao',
                 'pathao.enabled' => (bool) ($data['pathao_enabled'] ?? false),
@@ -227,6 +263,16 @@ class CourierCredentials
                 'steadfast.secret_key' => $data['steadfast_secret_key'] ?? null,
                 'steadfast.webhook_secret' => $data['steadfast_webhook_secret'] ?? null,
                 'steadfast.delivery_type' => (int) ($data['steadfast_delivery_type'] ?? 0),
+                'carrybee.enabled' => (bool) ($data['carrybee_enabled'] ?? false),
+                'carrybee.environment' => $data['carrybee_environment'] ?? 'sandbox',
+                'carrybee.client_id' => $data['carrybee_client_id'] ?? null,
+                'carrybee.client_secret' => $data['carrybee_client_secret'] ?? null,
+                'carrybee.client_context' => $data['carrybee_client_context'] ?? null,
+                'carrybee.store_id' => $data['carrybee_store_id'] ?? null,
+                'carrybee.webhook_secret' => $data['carrybee_webhook_secret'] ?? null,
+                'carrybee.default_weight_grams' => (int) ($data['carrybee_default_weight_grams'] ?? 500),
+                'carrybee.delivery_type' => (int) ($data['carrybee_delivery_type'] ?? 1),
+                'carrybee.product_type' => (int) ($data['carrybee_product_type'] ?? 1),
             ];
         }
 

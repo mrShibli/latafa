@@ -10,6 +10,7 @@ use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\StockAlertController;
+use App\Http\Controllers\Webhooks\CarrybeeWebhookController;
 use App\Http\Controllers\Webhooks\PathaoWebhookController;
 use App\Http\Controllers\Webhooks\SteadfastWebhookController;
 use App\Http\Controllers\WishlistController;
@@ -113,3 +114,4 @@ Route::post('/stock-alerts/unsubscribe/{token}', [StockAlertController::class, '
 
 Route::post('/webhooks/pathao', PathaoWebhookController::class)->name('webhooks.pathao');
 Route::post('/webhooks/steadfast', SteadfastWebhookController::class)->name('webhooks.steadfast');
+Route::post('/webhooks/carrybee', CarrybeeWebhookController::class)->name('webhooks.carrybee');

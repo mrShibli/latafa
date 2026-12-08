@@ -52,8 +52,13 @@ class ManageDeliveryGateways extends Page
 
     public ?string $steadfastStatus = null;
 
+    public ?string $carrybeeStatus = null;
+
     /** @var list<array{id: string, label: string}> */
     public array $pathaoStores = [];
+
+    /** @var list<array{id: string, label: string}> */
+    public array $carrybeeStores = [];
 
     public static function canAccess(): bool
     {
@@ -104,6 +109,10 @@ class ManageDeliveryGateways extends Page
                     ->label('Test Steadfast')
                     ->icon('heroicon-o-signal')
                     ->action('testSteadfast'),
+                Action::make('testCarrybee')
+                    ->label('Test Carrybee')
+                    ->icon('heroicon-o-signal')
+                    ->action('testCarrybee'),
                 Action::make('refreshBalances')
                     ->label('Refresh wallet balances')
                     ->icon('heroicon-o-arrow-path')
@@ -163,8 +172,9 @@ class ManageDeliveryGateways extends Page
                         ->options([
                             'pathao' => 'Pathao',
                             'steadfast' => 'Steadfast',
+                            'carrybee' => 'Carrybee',
                         ])
-                        ->helperText('Pre-selected when assigning a courier. Both couriers can be used at the same time.')
+                        ->helperText('Pre-selected when confirming or assigning an order. All enabled couriers can be used at the same time.')
                         ->required(),
                     TextInput::make('low_wallet_bdt')
                         ->label('Warn when wallet is below')
@@ -174,7 +184,9 @@ class ManageDeliveryGateways extends Page
                     Placeholder::make('webhook_hint')
                         ->label('Webhook endpoints')
                         ->content(new HtmlString(
-                            '<code>'.e(url('/webhooks/pathao')).'</code><br><code>'.e(url('/webhooks/steadfast')).'</code>'
+                            '<code>'.e(url('/webhooks/pathao')).'</code><br>'
+                            .'<code>'.e(url('/webhooks/steadfast')).'</code><br>'
+                            .'<code>'.e(url('/webhooks/carrybee')).'</code>'
                         ))
                         ->helperText('Webhooks are rejected until a webhook secret is saved for that courier.')
                         ->columnSpanFull(),
@@ -270,6 +282,64 @@ class ManageDeliveryGateways extends Page
                         ->label('Status')
                         ->content(fn (): string => $this->steadfastStatus ?? 'Save credentials, then press Test Steadfast.'),
                 ])->columns(2),
+
+                Tab::make('Carrybee')->schema([
+                    Toggle::make('carrybee_enabled')->label('Use Carrybee'),
+                    Select::make('carrybee_environment')
+                        ->label('Environment')
+                        ->options([
+                            'sandbox' => 'Sandbox (sandbox.carrybee.com)',
+                            'live' => 'Live (developers.carrybee.com)',
+                        ])
+                        ->required(),
+                    TextInput::make('carrybee_client_id')->label('Client ID'),
+                    TextInput::make('carrybee_client_secret')
+                        ->label('Client Secret')
+                        ->password()
+                        ->revealable()
+                        ->helperText(fn (): string => ($this->data['carrybee_client_secret_set'] ?? false)
+                            ? 'Saved (leave blank to keep).'
+                            : 'Not set yet.'),
+                    TextInput::make('carrybee_client_context')
+                        ->label('Client Context')
+                        ->password()
+                        ->revealable()
+                        ->helperText(fn (): string => ($this->data['carrybee_client_context_set'] ?? false)
+                            ? 'Saved (leave blank to keep).'
+                            : 'Not set yet.'),
+                    TextInput::make('carrybee_store_id')
+                        ->label('Store ID')
+                        ->helperText('Required when dispatching orders. Use Test Carrybee to list stores, or paste your store_id.'),
+                    TextInput::make('carrybee_default_weight_grams')
+                        ->label('Default weight (grams)')
+                        ->numeric()
+                        ->minValue(1)
+                        ->maxValue(25000)
+                        ->helperText('Carrybee expects 1–25000 grams (500 = 0.5 kg).'),
+                    Select::make('carrybee_delivery_type')
+                        ->label('Delivery type')
+                        ->options([
+                            1 => 'Normal (1)',
+                            2 => 'Express (2)',
+                        ]),
+                    Select::make('carrybee_product_type')
+                        ->label('Product type')
+                        ->options([
+                            1 => 'Parcel (1)',
+                            2 => 'Book (2)',
+                            3 => 'Document (3)',
+                        ]),
+                    TextInput::make('carrybee_webhook_secret')
+                        ->label('Webhook secret')
+                        ->password()
+                        ->revealable()
+                        ->helperText(fn (): string => ($this->data['carrybee_webhook_secret_set'] ?? false)
+                            ? 'Saved (leave blank to keep).'
+                            : 'Optional shared secret for /webhooks/carrybee'),
+                    Placeholder::make('carrybee_live_status')
+                        ->label('Status')
+                        ->content(fn (): string => $this->carrybeeStatus ?? 'Save credentials, then press Test Carrybee.'),
+                ])->columns(2),
             ])->columnSpanFull(),
         ]);
     }
@@ -329,6 +399,28 @@ class ManageDeliveryGateways extends Page
         $this->notifyConnection('Steadfast', $result->ok, $result->message);
     }
 
+    public function testCarrybee(): void
+    {
+        $this->persist();
+        $result = app(CourierManager::class)->gateway('carrybee')->testConnection();
+        $this->carrybeeStatus = ($result->ok ? 'OK: ' : 'Error: ').$result->message;
+
+        if ($result->ok && isset($result->meta['stores']) && is_array($result->meta['stores'])) {
+            $this->carrybeeStores = collect($result->meta['stores'])->map(function ($store) {
+                $id = (string) (data_get($store, 'store_id') ?? data_get($store, 'id') ?? '');
+                $name = (string) (data_get($store, 'store_name') ?? data_get($store, 'name') ?? $id);
+
+                return ['id' => $id, 'label' => $name.' ('.$id.')'];
+            })->filter(fn ($row) => $row['id'] !== '')->values()->all();
+
+            if ($this->carrybeeStores !== []) {
+                $this->carrybeeStatus .= ' Stores: '.collect($this->carrybeeStores)->pluck('label')->join(', ');
+            }
+        }
+
+        $this->notifyConnection('Carrybee', $result->ok, $result->message);
+    }
+
     public function refreshBalances(): void
     {
         $this->dispatch('courier-cards-refresh');
@@ -361,6 +453,7 @@ class ManageDeliveryGateways extends Page
         Setting::setValue('delivery', 'low_wallet_bdt', (int) ($data['low_wallet_bdt'] ?? DeliveryReport::DEFAULT_LOW_WALLET_BDT));
         Cache::forget('courier.wallet.pathao');
         Cache::forget('courier.wallet.steadfast');
+        Cache::forget('courier.wallet.carrybee');
 
         $this->form->fill([...CourierCredentials::formState(), ...self::chargeState()]);
     }

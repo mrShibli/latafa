@@ -101,6 +101,17 @@ class CatalogPdfTest extends TestCase
         $this->get(route('products.catalog', $product))->assertNotFound();
     }
 
+    public function test_product_detail_gallery_images_render_without_forced_aspect_crop(): void
+    {
+        $product = Product::query()->published()->firstOrFail();
+
+        $response = $this->get(route('products.show', $product))->assertOk();
+        $html = $response->getContent();
+
+        $this->assertStringContainsString('class="block h-auto w-full', $html);
+        $this->assertStringNotContainsString('class="aspect-[2/3] w-full object-cover"', $html);
+    }
+
     public function test_dedicated_catalog_page_renders_only_pdf_preview_for_published_product(): void
     {
         $product = Product::query()->published()->firstOrFail();

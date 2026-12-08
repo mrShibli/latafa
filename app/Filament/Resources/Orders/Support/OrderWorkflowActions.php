@@ -243,12 +243,79 @@ class OrderWorkflowActions
             ->icon('heroicon-o-check-circle')
             ->color('success')
             ->visible(fn (Order $record): bool => $record->status === 'pending_confirmation')
-            ->requiresConfirmation()
-            ->action(function (Order $record): void {
+            ->modalHeading('Confirm order')
+            ->modalDescription('Moves the order to Processing and optionally selects the courier carrier.')
+            ->form(function (Order $record): array {
+                $manager = app(CourierManager::class);
+                $options = self::courierOptionsWithWallet();
+
+                if ($options === []) {
+                    return [];
+                }
+
+                return [
+                    Select::make('courier_provider')
+                        ->label('Preferred courier carrier')
+                        ->options($options)
+                        ->default($record->courier_provider ?: $manager->defaultProvider())
+                        ->placeholder('Choose later')
+                        ->helperText('Pre-selects this carrier on the order. You can dispatch after QC or immediately below.'),
+                    Toggle::make('assign_courier_now')
+                        ->label('Dispatch to selected courier immediately (skip QC)')
+                        ->default(false)
+                        ->helperText('Turn on to create the courier consignment right away.'),
+                ];
+            })
+            ->action(function (Order $record, array $data): void {
                 app(OrderStatusService::class)->transition($record, 'processing');
-                ActivityLog::record('order.confirmed', $record);
+
+                $provider = filled($data['courier_provider'] ?? null) ? (string) $data['courier_provider'] : null;
+                $manager = app(CourierManager::class);
+
+                if ($provider !== null && array_key_exists($provider, $manager->all())) {
+                    $record->update([
+                        'courier_provider' => $provider,
+                        'courier_name' => $manager->gateway($provider)->label(),
+                    ]);
+                }
+
+                ActivityLog::record('order.confirmed', $record, array_filter([
+                    'courier_provider' => $provider,
+                ]));
                 OrderNotifier::send($record, 'notify_order_placed');
-                Notification::make()->title('Order confirmed')->success()->send();
+
+                if (! empty($data['assign_courier_now']) && $provider !== null) {
+                    $result = $manager->assign($record->fresh(), $provider, [
+                        'amount_to_collect' => $record->dueBalance(),
+                        'cod_amount' => $record->dueBalance(),
+                        'note' => $record->delivery_note,
+                    ]);
+
+                    if ($result->ok) {
+                        OrderNotifier::send($record->fresh(), 'notify_shipped');
+                        Notification::make()
+                            ->title('Order confirmed & assigned to courier')
+                            ->body($result->message.($result->consignmentId ? ' #'.$result->consignmentId : ''))
+                            ->success()
+                            ->send();
+
+                        return;
+                    }
+
+                    Notification::make()
+                        ->title('Order confirmed, courier dispatch failed')
+                        ->body($result->message)
+                        ->warning()
+                        ->send();
+
+                    return;
+                }
+
+                Notification::make()
+                    ->title('Order confirmed')
+                    ->body($provider !== null ? 'Preferred carrier set to '.$manager->gateway($provider)->label().'.' : null)
+                    ->success()
+                    ->send();
             });
     }
 
@@ -282,9 +349,9 @@ class OrderWorkflowActions
                         ->label('Courier gateway')
                         ->options($options)
                         ->required()
-                        ->default($manager->defaultProvider())
+                        ->default($record->courier_provider ?: $manager->defaultProvider())
                         ->helperText($options === []
-                            ? 'Enable Pathao or Steadfast under Delivery → Couriers & charges first.'
+                            ? 'Enable a courier under Delivery → Couriers & charges first.'
                             : 'COD to collect: BDT '.number_format($record->dueBalance())),
                     TextInput::make('amount_to_collect')
                         ->label('Amount to collect (COD)')
@@ -293,7 +360,7 @@ class OrderWorkflowActions
                         ->default($record->dueBalance())
                         ->required(),
                     TextInput::make('item_weight')
-                        ->label('Weight (kg, Pathao)')
+                        ->label('Weight (kg, Pathao / Carrybee)')
                         ->numeric()
                         ->minValue(0.5)
                         ->maxValue(10)

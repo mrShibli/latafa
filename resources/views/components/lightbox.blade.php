@@ -39,9 +39,7 @@
         <img
             :src="images[active]"
             alt="Product gallery image"
-            class="max-h-[85vh] max-w-full object-contain"
-            width="1200"
-            height="1800"
+            class="h-auto max-h-[88vh] w-auto max-w-full object-contain"
         >
         <button type="button" class="absolute right-4 text-canvas/80 hover:text-canvas md:right-8" @click="next()" aria-label="Next image">›</button>
     </div>

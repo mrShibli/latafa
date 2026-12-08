@@ -18,10 +18,12 @@ class CourierManager
     public function __construct(
         PathaoClient $pathao,
         SteadfastClient $steadfast,
+        CarrybeeClient $carrybee,
     ) {
         $this->gateways = [
             $pathao->name() => $pathao,
             $steadfast->name() => $steadfast,
+            $carrybee->name() => $carrybee,
         ];
     }
 
@@ -186,6 +188,15 @@ class CourierManager
                 in_array($normalized, ['delivered', 'delivery_completed', 'completed'], true) => 'delivered',
                 in_array($normalized, ['returned', 'return', 'return_to_merchant', 'paid_return'], true) => 'returned',
                 in_array($normalized, ['pickup', 'picked', 'in_transit', 'on_the_way', 'assigned_for_delivery', 'pending', 'at_the_sorting_hub'], true) => 'shipped',
+                default => null,
+            };
+        }
+
+        if ($provider === 'carrybee') {
+            return match (true) {
+                in_array($normalized, ['delivered', 'delivery_completed', 'completed'], true) => 'delivered',
+                in_array($normalized, ['returned', 'return', 'return_to_merchant', 'paid_return', 'partial_return', 'cancelled', 'cancel'], true) => 'returned',
+                in_array($normalized, ['pending', 'accepted', 'pickup_requested', 'assigned_for_pickup', 'picked', 'picked_up', 'in_transit', 'at_the_sorting_hub', 'at_hub', 'out_for_delivery', 'assigned_for_delivery', 'on_the_way'], true) => 'shipped',
                 default => null,
             };
         }

@@ -225,12 +225,12 @@ class OrderForm
                 ->columns(2),
 
             Section::make('Courier / delivery')
-                ->description('Choose Pathao or Steadfast, then use Assign courier in the page header. Tracking fields fill from the API.')
+                ->description('Choose Pathao, Steadfast, or Carrybee, then use Confirm order or Assign courier in the page header. Tracking fields fill from the API.')
                 ->schema([
                     Select::make('courier_assign_provider')
                         ->label('Courier gateway')
                         ->options(fn (): array => app(CourierManager::class)->assignableOptions())
-                        ->placeholder('Select Pathao or Steadfast')
+                        ->placeholder('Select Pathao, Steadfast, or Carrybee')
                         ->helperText('Couriers enabled under Delivery → Couriers & charges. Then click Assign courier in the header.')
                         ->dehydrated(false)
                         ->visible(fn (Get $get): bool => blank($get('consignment_id'))),

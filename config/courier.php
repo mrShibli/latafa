@@ -27,4 +27,20 @@ return [
         'webhook_secret' => env('STEADFAST_WEBHOOK_SECRET'),
         'delivery_type' => 0,
     ],
+
+    'carrybee' => [
+        'base_urls' => [
+            'sandbox' => 'https://sandbox.carrybee.com',
+            'live' => 'https://developers.carrybee.com',
+        ],
+        'client_id' => env('CARRYBEE_CLIENT_ID'),
+        'client_secret' => env('CARRYBEE_CLIENT_SECRET'),
+        'client_context' => env('CARRYBEE_CLIENT_CONTEXT'),
+        'store_id' => env('CARRYBEE_STORE_ID'),
+        'environment' => env('CARRYBEE_ENVIRONMENT', 'sandbox'),
+        'webhook_secret' => env('CARRYBEE_WEBHOOK_SECRET'),
+        'default_weight_grams' => 500,
+        'delivery_type' => 1,
+        'product_type' => 1,
+    ],
 ];

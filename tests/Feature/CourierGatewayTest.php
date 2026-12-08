@@ -2,16 +2,21 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\ManageDeliveryGateways;
+use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Courier\CarrybeeClient;
 use App\Services\Courier\CourierCredentials;
 use App\Services\Courier\CourierManager;
 use App\Services\Courier\PathaoClient;
 use App\Services\Courier\SteadfastClient;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class CourierGatewayTest extends TestCase
@@ -288,6 +293,284 @@ class CourierGatewayTest extends TestCase
         ])->assertOk();
 
         $this->assertSame('delivered', $order->fresh()->status);
+    }
+
+    public function test_carrybee_credentials_are_encrypted_and_preserved_when_blank(): void
+    {
+        CourierCredentials::save([
+            'default_provider' => 'carrybee',
+            'carrybee_enabled' => true,
+            'carrybee_environment' => 'sandbox',
+            'carrybee_client_id' => 'cb-cid-1',
+            'carrybee_client_secret' => 'cb-secret-1',
+            'carrybee_client_context' => 'cb-context-1',
+            'carrybee_store_id' => '12',
+            'carrybee_webhook_secret' => 'cb-hook-1',
+            'carrybee_default_weight_grams' => 500,
+            'carrybee_delivery_type' => 1,
+            'carrybee_product_type' => 1,
+        ]);
+
+        $stored = Setting::group(CourierCredentials::GROUP);
+        $this->assertStringStartsWith('encrypted:', (string) $stored['carrybee.client_secret']);
+        $this->assertStringStartsWith('encrypted:', (string) $stored['carrybee.client_context']);
+        $this->assertStringStartsWith('encrypted:', (string) $stored['carrybee.webhook_secret']);
+
+        CourierCredentials::save([
+            'default_provider' => 'carrybee',
+            'carrybee_enabled' => true,
+            'carrybee_environment' => 'sandbox',
+            'carrybee_client_id' => 'cb-cid-2',
+            'carrybee_client_secret' => '',
+            'carrybee_client_context' => '',
+            'carrybee_store_id' => '12',
+            'carrybee_webhook_secret' => '',
+            'carrybee_default_weight_grams' => 600,
+            'carrybee_delivery_type' => 2,
+            'carrybee_product_type' => 1,
+        ]);
+
+        $this->assertSame('cb-cid-2', CourierCredentials::get('carrybee.client_id'));
+        $this->assertSame('cb-secret-1', CourierCredentials::get('carrybee.client_secret'));
+        $this->assertSame('cb-context-1', CourierCredentials::get('carrybee.client_context'));
+        $this->assertSame('cb-hook-1', CourierCredentials::get('carrybee.webhook_secret'));
+    }
+
+    public function test_carrybee_test_connection_create_consignment_and_status_sync(): void
+    {
+        $this->enableCarrybee();
+
+        Http::fake([
+            'sandbox.carrybee.com/api/v2/cities' => Http::response([
+                'error' => false,
+                'message' => 'City list fetched successfully',
+                'data' => [
+                    'cities' => [
+                        ['id' => 14, 'name' => 'Dhaka'],
+                    ],
+                ],
+            ], 200),
+            'sandbox.carrybee.com/api/v2/stores' => Http::response([
+                'error' => false,
+                'data' => [
+                    'stores' => [
+                        ['id' => 77, 'name' => 'Latafa Dhaka Hub'],
+                    ],
+                ],
+            ], 200),
+            'sandbox.carrybee.com/api/v2/address-details' => Http::response([
+                'error' => false,
+                'data' => [
+                    'city_id' => 14,
+                    'zone_id' => 1,
+                ],
+            ], 200),
+            'sandbox.carrybee.com/api/v2/orders' => Http::response([
+                'error' => false,
+                'message' => 'Order created successfully',
+                'data' => [
+                    'order' => [
+                        'consignment_id' => 'CB-99001',
+                        'transfer_status' => 'Pending',
+                        'delivery_fee' => 75,
+                    ],
+                ],
+            ], 200),
+            'sandbox.carrybee.com/api/v2/orders/CB-99001/details' => Http::response([
+                'error' => false,
+                'data' => [
+                    'order' => [
+                        'consignment_id' => 'CB-99001',
+                        'transfer_status' => 'Delivered',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $connection = app(CarrybeeClient::class)->testConnection();
+        $this->assertTrue($connection->ok, $connection->message);
+        $this->assertCount(1, $connection->meta['stores']);
+
+        $order = $this->makeAssignableOrder('LTF-CB-1');
+        $result = app(CourierManager::class)->assign($order, 'carrybee', [
+            'amount_to_collect' => 1580,
+            'item_weight' => 0.5,
+        ]);
+
+        $this->assertTrue($result->ok, $result->message);
+        $order->refresh();
+        $this->assertSame('carrybee', $order->courier_provider);
+        $this->assertSame('Carrybee', $order->courier_name);
+        $this->assertSame('CB-99001', $order->consignment_id);
+        $this->assertSame(75, $order->delivery_fee_bdt);
+        $this->assertSame('shipped', $order->status);
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://sandbox.carrybee.com/api/v2/orders'
+            && $request->header('Client-ID')[0] === 'cb-client-id'
+            && $request->header('Client-Secret')[0] === 'cb-client-secret'
+            && $request->header('Client-Context')[0] === 'cb-client-context'
+            && $request['item_weight'] === 500
+            && $request['city_id'] === 14
+            && $request['zone_id'] === 1);
+
+        $status = app(CourierManager::class)->refreshStatus($order->fresh());
+        $this->assertTrue($status->ok);
+        $this->assertSame('delivered', $order->fresh()->status);
+    }
+
+    public function test_carrybee_webhook_handshake_and_status_update(): void
+    {
+        $this->enableCarrybee(['carrybee_webhook_secret' => 'cb-hook-secret']);
+        $order = $this->makeAssignableOrder('LTF-CB-WH');
+        $order->update([
+            'status' => 'shipped',
+            'courier_provider' => 'carrybee',
+            'consignment_id' => 'CB-WH-1',
+            'handed_to_courier_at' => now(),
+        ]);
+
+        $this->postJson('/webhooks/carrybee', [
+            'event' => 'webhook.integration',
+        ])->assertUnauthorized();
+
+        $this->postJson('/webhooks/carrybee', [
+            'event' => 'webhook.integration',
+        ], [
+            'X-CB-Webhook-Integration-Header' => 'cb-hook-secret',
+        ])
+            ->assertStatus(202)
+            ->assertHeader('X-CB-Webhook-Integration-Header', 'cb-hook-secret');
+
+        $this->postJson('/webhooks/carrybee', [
+            'consignment_id' => 'CB-WH-1',
+            'transfer_status' => 'Delivered',
+        ], [
+            'X-Carrybee-Webhook-Signature' => 'cb-hook-secret',
+        ])->assertOk();
+
+        $this->assertSame('delivered', $order->fresh()->status);
+        $this->assertNotNull($order->fresh()->delivered_at);
+    }
+
+    public function test_confirm_order_can_select_carrybee_for_later_or_immediate_dispatch(): void
+    {
+        $this->enableCarrybee();
+        $admin = User::query()->where('email', 'admin@latafa.com')->firstOrFail();
+        $this->actingAs($admin);
+
+        Http::fake([
+            'sandbox.carrybee.com/api/v2/address-details' => Http::response([
+                'error' => false,
+                'data' => ['city_id' => 14, 'zone_id' => 1],
+            ], 200),
+            'sandbox.carrybee.com/api/v2/orders' => Http::response([
+                'error' => false,
+                'message' => 'Order created successfully',
+                'data' => [
+                    'order' => [
+                        'consignment_id' => 'CB-DIRECT-1',
+                        'transfer_status' => 'Pending',
+                        'delivery_fee' => 70,
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $laterOrder = $this->makeAssignableOrder('LTF-CONF-LATER');
+        $laterOrder->update(['status' => 'pending_confirmation']);
+
+        Livewire::withQueryParams(['tab' => 'all'])
+            ->test(ListOrders::class)
+            ->callAction(TestAction::make('confirmOrder')->table($laterOrder), data: [
+                'courier_provider' => 'carrybee',
+                'assign_courier_now' => false,
+            ])
+            ->assertHasNoActionErrors();
+
+        $laterOrder->refresh();
+        $this->assertSame('processing', $laterOrder->status);
+        $this->assertSame('carrybee', $laterOrder->courier_provider);
+        $this->assertSame('Carrybee', $laterOrder->courier_name);
+        $this->assertNull($laterOrder->consignment_id);
+        $this->assertTrue($laterOrder->canAssignCourier());
+
+        $nowOrder = $this->makeAssignableOrder('LTF-CONF-NOW');
+        $nowOrder->update(['status' => 'pending_confirmation']);
+
+        Livewire::withQueryParams(['tab' => 'all'])
+            ->test(ListOrders::class)
+            ->callAction(TestAction::make('confirmOrder')->table($nowOrder), data: [
+                'courier_provider' => 'carrybee',
+                'assign_courier_now' => true,
+            ])
+            ->assertHasNoActionErrors();
+
+        $nowOrder->refresh();
+        $this->assertSame('shipped', $nowOrder->status);
+        $this->assertSame('carrybee', $nowOrder->courier_provider);
+        $this->assertSame('CB-DIRECT-1', $nowOrder->consignment_id);
+    }
+
+    public function test_admin_can_save_and_test_carrybee_in_delivery_gateways(): void
+    {
+        $admin = User::query()->where('email', 'admin@latafa.com')->firstOrFail();
+        $this->actingAs($admin);
+
+        Http::fake([
+            'sandbox.carrybee.com/api/v2/cities' => Http::response([
+                'error' => false,
+                'data' => ['cities' => [['id' => 14, 'name' => 'Dhaka']]],
+            ], 200),
+            'sandbox.carrybee.com/api/v2/stores' => Http::response([
+                'error' => true,
+                'message' => 'response preparation error: hub not found in map',
+            ], 404),
+        ]);
+
+        Livewire::test(ManageDeliveryGateways::class)
+            ->fillForm([
+                'default_provider' => 'carrybee',
+                'carrybee_enabled' => true,
+                'carrybee_environment' => 'sandbox',
+                'carrybee_client_id' => 'live-test-id',
+                'carrybee_client_secret' => 'live-test-secret',
+                'carrybee_client_context' => 'live-test-context',
+                'carrybee_store_id' => '55',
+                'carrybee_default_weight_grams' => 500,
+                'carrybee_delivery_type' => 1,
+                'carrybee_product_type' => 1,
+            ])
+            ->call('testCarrybee')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('carrybee', CourierCredentials::get('default_provider'));
+        $this->assertTrue((bool) CourierCredentials::get('carrybee.enabled'));
+        $this->assertSame('live-test-id', CourierCredentials::get('carrybee.client_id'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    protected function enableCarrybee(array $overrides = []): void
+    {
+        CourierCredentials::save($overrides + [
+            'default_provider' => 'carrybee',
+            'pathao_enabled' => false,
+            'pathao_environment' => 'sandbox',
+            'pathao_default_weight' => 0.5,
+            'pathao_delivery_type' => 48,
+            'steadfast_enabled' => false,
+            'steadfast_delivery_type' => 0,
+            'carrybee_enabled' => true,
+            'carrybee_environment' => 'sandbox',
+            'carrybee_client_id' => 'cb-client-id',
+            'carrybee_client_secret' => 'cb-client-secret',
+            'carrybee_client_context' => 'cb-client-context',
+            'carrybee_store_id' => '77',
+            'carrybee_default_weight_grams' => 500,
+            'carrybee_delivery_type' => 1,
+            'carrybee_product_type' => 1,
+        ]);
     }
 
     /**
