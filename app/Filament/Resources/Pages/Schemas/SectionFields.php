@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Pages\Schemas;
 
+use App\Models\Category;
+use App\Models\Collection;
 use App\Support\ImageUploadHints;
 use App\Support\ImageUploadPresets;
 use App\Support\SectionCatalog;
@@ -58,8 +60,8 @@ class SectionFields
     {
         return collect($fields)
             ->reject(fn (array $field): bool => $field['legacy'] ?? false)
-            ->map(function (array $field) {
-                $component = self::field($field);
+            ->map(function (array $field) use ($fields) {
+                $component = self::field($field, $fields);
 
                 if (isset($field['requires_rows'])) {
                     [$list, $minimum] = $field['requires_rows'];
@@ -70,6 +72,11 @@ class SectionFields
                     $component->visible(fn (Get $get): bool => (bool) $get($field['requires_toggle']));
                 }
 
+                if (isset($field['requires_value'])) {
+                    [$targetField, $expectedValue] = $field['requires_value'];
+                    $component->visible(fn (Get $get): bool => $get($targetField) === $expectedValue);
+                }
+
                 return $component;
             })
             ->values()
@@ -78,8 +85,9 @@ class SectionFields
 
     /**
      * @param  array<string, mixed>  $field
+     * @param  list<array<string, mixed>>  $siblingFields
      */
-    protected static function field(array $field): Component|Field
+    protected static function field(array $field, array $siblingFields = []): Component|Field
     {
         $name = $field['name'];
         $label = $field['label'];
@@ -97,21 +105,40 @@ class SectionFields
             ])->columnSpanFull();
         }
 
+        $isDependentController = collect($siblingFields)->contains(
+            fn (array $other): bool => ($other['requires_value'][0] ?? null) === $name
+        );
+
         return match ($field['kind']) {
             'textarea' => Textarea::make($name)->label($label)->rows(3)->helperText($help),
-            'image' => self::imageField($name, $label, $help),
+            'image' => self::imageField($name, $label, $help, $field['preset'] ?? null),
             'link' => TextInput::make($name)
                 ->label($label)
-                ->datalist(fn (): array => array_keys(SiteLinks::options()))
+                ->placeholder('/collections/festive-edit or /products/...')
+                ->datalist(fn (): array => self::cachedLinkUrls())
                 ->helperText($help),
             'toggle' => Toggle::make($name)->label($label)->helperText($help),
             'number' => TextInput::make($name)->label($label)->numeric()->helperText($help),
-            'select' => Select::make($name)->label($label)->options($field['options'] ?? [])->searchable()->helperText($help),
+            'select' => Select::make($name)
+                ->label($label)
+                ->options($field['options'] ?? [])
+                ->live($isDependentController)
+                ->helperText($help),
+            'entity_select' => Select::make($name)
+                ->label($label)
+                ->options(fn (): array => match ($field['entity'] ?? null) {
+                    'category' => Category::query()->orderBy('name')->pluck('name', 'slug')->all(),
+                    'collection' => Collection::query()->orderBy('name')->pluck('name', 'slug')->all(),
+                    default => [],
+                })
+                ->searchable()
+                ->helperText($help),
             'list' => Repeater::make($name)
                 ->label($label)
                 ->schema(self::fields($field['fields'] ?? []))
-                ->itemLabel(fn (array $state): ?string => $state['q'] ?? $state['heading'] ?? $state['title'] ?? $state['alt'] ?? null)
+                ->itemLabel(fn (array $state): ?string => $state['q'] ?? $state['heading'] ?? $state['title'] ?? $state['badge'] ?? $state['alt'] ?? null)
                 ->collapsible()
+                ->collapsed()
                 ->reorderableWithButtons()
                 ->defaultItems(0)
                 ->columnSpanFull(),
@@ -120,27 +147,50 @@ class SectionFields
     }
 
     /**
+     * Memoize site link URLs per request so repeated link fields do not re-query the database.
+     *
+     * @return list<string>
+     */
+    protected static function cachedLinkUrls(): array
+    {
+        $request = request();
+        $cached = $request->attributes->get('_latafa_site_link_urls');
+
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $urls = array_keys(SiteLinks::options());
+        $request->attributes->set('_latafa_site_link_urls', $urls);
+
+        return $urls;
+    }
+
+    /**
      * Uploads go to the media disk; existing bundled paths such as /images/... are kept and previewed as-is.
      */
-    public static function imageField(string $name, string $label, ?string $help = null): FileUpload
+    public static function imageField(string $name, string $label, ?string $help = null, ?string $preset = null): FileUpload
     {
-        $upload = ImageUploadPresets::pageContent(
-            FileUpload::make($name)
-                ->label($label)
-                ->directory('pages')
-                ->maxSize(4096)
-                ->fetchFileInformation(false)
-                ->getUploadedFileUsing(static function (BaseFileUpload $component, string $file, string|array|null $storedFileNames): ?array {
-                    if (str_starts_with($file, '/') || str_starts_with($file, 'http')) {
-                        return ['name' => basename($file), 'size' => 0, 'type' => null, 'url' => $file];
-                    }
+        $upload = FileUpload::make($name)
+            ->label($label)
+            ->directory('pages')
+            ->maxSize(4096)
+            ->fetchFileInformation(false)
+            ->getUploadedFileUsing(static function (BaseFileUpload $component, string $file, string|array|null $storedFileNames): ?array {
+                if (str_starts_with($file, '/') || str_starts_with($file, 'http')) {
+                    return ['name' => basename($file), 'size' => 0, 'type' => null, 'url' => $file];
+                }
 
-                    return $component->getUploadedFile($file, $storedFileNames);
-                }),
-            $help ?: ImageUploadHints::pageContent(),
-        );
+                return $component->getUploadedFile($file, $storedFileNames);
+            });
 
-        return $upload;
+        return match ($preset) {
+            'dual_split' => ImageUploadPresets::dualSplit($upload, $help),
+            'wide_banner' => ImageUploadPresets::wideBanner($upload, $help),
+            'editorial_portrait' => ImageUploadPresets::editorialPortrait($upload, $help),
+            'square' => ImageUploadPresets::square($upload, $help ?: 'Square image, e.g. 600×600 px (1:1).'),
+            default => ImageUploadPresets::pageContent($upload, $help ?: ImageUploadHints::pageContent()),
+        };
     }
 
     /**

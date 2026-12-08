@@ -7,6 +7,8 @@
     $displayName = $product->t('name');
     $stitching = $product->is_unstitched_available !== false ? 'unstitched' : 'stitched';
     $size = $product->is_unstitched_available === false ? ($product->enabled_sizes[0] ?? 'M') : null;
+    $hasDiscount = ! $product->isUpcoming() && $product->compare_at_bdt && $product->compare_at_bdt > $product->price_bdt;
+    $discountPercent = $hasDiscount ? (int) round((($product->compare_at_bdt - $product->price_bdt) / $product->compare_at_bdt) * 100) : 0;
 @endphp
 
 <article class="group">
@@ -36,13 +38,22 @@
                 <span class="absolute left-3 top-3 bg-ink/90 px-2.5 py-1 text-[10px] uppercase tracking-eyebrow text-canvas">
                     {{ __('Coming soon') }}
                 </span>
+            @elseif ($discountPercent > 0)
+                <span class="absolute left-3 top-3 bg-brand px-2.5 py-1 text-[10px] font-medium uppercase tracking-eyebrow text-white">
+                    -{{ $discountPercent }}%
+                </span>
             @endif
         </div>
 
         <div class="mt-5 space-y-1">
             <h3 class="font-display text-lg text-ink">{{ $displayName }}</h3>
             <p class="text-xs text-muted">{{ $product->fabric }}@if($product->t('subtitle') !== '') · {{ $product->t('subtitle') }}@endif</p>
-            <p class="pt-1 text-sm font-medium text-ink">{{ $product->formattedPrice() }}</p>
+            <p class="flex items-baseline gap-2 pt-1 text-sm font-medium text-ink">
+                <span>{{ $product->formattedPrice() }}</span>
+                @if ($hasDiscount)
+                    <span class="text-xs font-normal text-muted line-through">{{ $product->formattedPrice($product->compare_at_bdt) }}</span>
+                @endif
+            </p>
         </div>
     </a>
 

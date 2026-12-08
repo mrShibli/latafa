@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Page;
 use App\Models\Setting;
+use App\Support\MediaStorage;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -145,7 +147,7 @@ if (! function_exists('seo_default_description')) {
 }
 
 if (! function_exists('page_seo_title')) {
-    function page_seo_title(?\App\Models\Page $page = null, ?string $fallback = null): string
+    function page_seo_title(?Page $page = null, ?string $fallback = null): string
     {
         if ($page) {
             $title = $page->seoTitle($fallback);
@@ -160,7 +162,7 @@ if (! function_exists('page_seo_title')) {
 }
 
 if (! function_exists('page_seo_description')) {
-    function page_seo_description(?\App\Models\Page $page = null, ?string $fallback = null): string
+    function page_seo_description(?Page $page = null, ?string $fallback = null): string
     {
         if ($page) {
             $description = $page->seoDescription();
@@ -195,7 +197,7 @@ if (! function_exists('brand_logo_data_uri')) {
             if (str_starts_with($path, '/')) {
                 $absolute = public_path(ltrim($path, '/'));
             } else {
-                $copy = \App\Support\MediaStorage::localCopy($path);
+                $copy = MediaStorage::localCopy($path);
                 if ($copy === null) {
                     return null;
                 }
@@ -283,5 +285,40 @@ if (! function_exists('media_setting_path')) {
         }
 
         return is_string($value) && $value !== '' ? $value : null;
+    }
+}
+
+if (! function_exists('localized_url')) {
+    /**
+     * Keep relative storefront URLs locale-aware when the visitor is browsing /bn.
+     */
+    function localized_url(?string $url): string
+    {
+        $url = trim((string) $url);
+        if ($url === '') {
+            return '';
+        }
+
+        if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://') || str_starts_with($url, '#') || str_starts_with($url, 'mailto:') || str_starts_with($url, 'tel:')) {
+            return $url;
+        }
+
+        if (! str_starts_with($url, '/')) {
+            return $url;
+        }
+
+        if (app()->getLocale() !== 'bn') {
+            return $url;
+        }
+
+        if ($url === '/bn' || str_starts_with($url, '/bn/') || str_starts_with($url, '/bn?')) {
+            return $url;
+        }
+
+        $path = parse_url($url, PHP_URL_PATH) ?: '/';
+        $prefixes = ['/collections', '/edits', '/products', '/search', '/size-guide', '/about', '/contact', '/faq', '/wholesale', '/policies', '/pages'];
+        $isLocalizedPath = $path === '/' || collect($prefixes)->contains(fn (string $prefix): bool => $path === $prefix || str_starts_with($path, $prefix.'/'));
+
+        return $isLocalizedPath ? ($url === '/' ? '/bn' : '/bn'.$url) : $url;
     }
 }

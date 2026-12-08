@@ -6,10 +6,12 @@ use App\Filament\Resources\Pages\PageResource;
 use App\Models\Page;
 use App\Services\PageSectionTransfer;
 use App\Support\SectionCatalog;
+use App\Support\SiteLinks;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -31,6 +33,27 @@ class EditPage extends EditRecord
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                 ->color('gray')
                 ->url(fn (): string => self::publicUrl($this->record), shouldOpenInNewTab: true),
+            Action::make('linkDirectory')
+                ->label('Find link')
+                ->icon(Heroicon::OutlinedLink)
+                ->color('gray')
+                ->modalHeading('Find a Category, Edit, Product, or Page URL')
+                ->modalDescription('Search below and submit to get the exact relative URL to paste into any section link field.')
+                ->schema([
+                    Select::make('url')
+                        ->label('Destination')
+                        ->options(fn (): array => SiteLinks::options())
+                        ->searchable()
+                        ->required(),
+                ])
+                ->action(function (array $data): void {
+                    Notification::make()
+                        ->title('Link ready to copy')
+                        ->body((string) $data['url'])
+                        ->success()
+                        ->persistent()
+                        ->send();
+                }),
             ActionGroup::make([
                 Action::make('exportSections')
                     ->label('Export sections (JSON)')

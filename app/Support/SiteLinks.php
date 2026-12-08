@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Category;
 use App\Models\Collection;
 use App\Models\Page;
+use App\Models\Product;
 
 /**
  * Pages on the storefront an editor can link to from sections, menus and the footer.
@@ -36,6 +37,10 @@ class SiteLinks
 
         foreach (Collection::query()->orderBy('name')->get(['name', 'slug']) as $collection) {
             $links['/edits/'.$collection->slug] = 'Edit · '.$collection->name;
+        }
+
+        foreach (Product::query()->visibleOnStorefront()->orderBy('name')->get(['name', 'slug']) as $product) {
+            $links['/products/'.$product->slug] = 'Product · '.$product->name;
         }
 
         foreach (Page::query()->orderBy('title')->get(['title', 'slug']) as $page) {

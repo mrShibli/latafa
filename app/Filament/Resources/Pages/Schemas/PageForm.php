@@ -3,18 +3,13 @@
 namespace App\Filament\Resources\Pages\Schemas;
 
 use App\Models\Page;
-use App\Support\HeroSlides;
 use App\Support\ImageUploadPresets;
 use App\Support\SectionCatalog;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -51,6 +46,7 @@ class PageForm
                 ->columns(2),
             Section::make('Search and sharing')
                 ->description('These fields drive the browser tab title, meta description, and social share preview for this page.')
+                ->collapsed()
                 ->schema([
                     TextInput::make('meta_title')
                         ->label('Meta title (EN)')
@@ -80,48 +76,10 @@ class PageForm
                         ->columnSpanFull(),
                 ])
                 ->columns(2),
-            Section::make('Sections')
-                ->description('Each section is one block on the page. Pick its type, fill the fields, and drag to reorder.')
-                ->schema([
-                    Repeater::make('sections')
-                        ->hiddenLabel()
-                        ->relationship()
-                        ->orderColumn('sort_order')
-                        ->reorderable()
-                        ->collapsible()
-                        ->cloneable()
-                        ->defaultItems(0)
-                        ->addActionLabel('Add section')
-                        ->itemLabel(fn (array $state): string => (SectionCatalog::type($state['type'] ?? null)['label'] ?? 'Unknown section · '.($state['key'] ?? ''))
-                            .(($state['is_visible'] ?? true) ? '' : ' (hidden)'))
-                        ->mutateRelationshipDataBeforeFillUsing(fn (array $data): array => ($data['key'] ?? null) === 'hero'
-                            ? [...$data, 'content' => HeroSlides::normalise($data['content'] ?? [])]
-                            : $data)
-                        ->mutateRelationshipDataBeforeCreateUsing(fn (array $data): array => self::prepareSection($data))
-                        ->mutateRelationshipDataBeforeSaveUsing(fn (array $data): array => self::prepareSection($data))
-                        ->schema([
-                            Grid::make(3)->schema([
-                                Select::make('type')
-                                    ->label('Section type')
-                                    ->options(fn (Get $get): array => SectionCatalog::typeOptions($get('../../slug')))
-                                    ->searchable()
-                                    ->required()
-                                    ->live()
-                                    ->afterStateUpdated(function (?string $state, Set $set): void {
-                                        if ($state && ! SectionCatalog::isBlock($state)) {
-                                            $set('key', $state);
-                                        }
-                                    })
-                                    ->columnSpan(2),
-                                Toggle::make('is_visible')->label('Show on site')->default(true)->inline(false),
-                            ]),
-                            Hidden::make('key'),
-                            Group::make(fn (Get $get): array => SectionFields::forType($get('type')))
-                                ->statePath('content')
-                                ->key(fn (Get $get): string => 'content-'.($get('type') ?? 'none')),
-                            SectionFields::jsonPanel(),
-                        ]),
-                ]),
+            Placeholder::make('sections_note')
+                ->hiddenLabel()
+                ->content('Save this page first, then add, edit, and reorder sections below.')
+                ->visible(fn (?Page $record): bool => $record === null),
         ]);
     }
 

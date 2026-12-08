@@ -155,6 +155,60 @@ class ImageUploadPresets
         );
     }
 
+    /**
+     * Dual promo split cards (4:5 portrait, flexible editor ratios).
+     */
+    public static function dualSplit(FileUpload $upload, ?string $hint = null): FileUpload
+    {
+        return $upload
+            ->image()
+            ->imageEditor()
+            ->imageEditorAspectRatioOptions(['4:5', '1:1', '3:4', '4:3', null])
+            ->panelAspectRatio('4:5')
+            ->imagePreviewHeight('220px')
+            ->imageResizeMode('cover')
+            ->imageResizeTargetWidth('1200')
+            ->imageResizeTargetHeight('1500')
+            ->imageResizeUpscale(false)
+            ->helperText($hint ?? ImageUploadHints::dualSplit());
+    }
+
+    /**
+     * Wide low-height campaign strips (21:9 / 16:6 panoramic).
+     */
+    public static function wideBanner(FileUpload $upload, ?string $hint = null): FileUpload
+    {
+        return $upload
+            ->image()
+            ->imageEditor()
+            ->imageEditorAspectRatioOptions(['21:9', '16:5', '16:9', null])
+            ->panelAspectRatio('21:9')
+            ->imagePreviewHeight('150px')
+            ->imageResizeMode('cover')
+            ->imageResizeTargetWidth('1920')
+            ->imageResizeTargetHeight('820')
+            ->imageResizeUpscale(false)
+            ->helperText($hint ?? ImageUploadHints::wideBanner());
+    }
+
+    /**
+     * Collection / lookbook grid portrait tiles (3:4).
+     */
+    public static function editorialPortrait(FileUpload $upload, ?string $hint = null): FileUpload
+    {
+        return $upload
+            ->image()
+            ->imageEditor()
+            ->imageEditorAspectRatioOptions(['3:4', '4:5', '1:1', '4:3', null])
+            ->panelAspectRatio('3:4')
+            ->imagePreviewHeight('220px')
+            ->imageResizeMode('cover')
+            ->imageResizeTargetWidth('1200')
+            ->imageResizeTargetHeight('1600')
+            ->imageResizeUpscale(false)
+            ->helperText($hint ?? ImageUploadHints::editorialPortrait());
+    }
+
     protected static function configure(
         FileUpload $upload,
         string $ratio,

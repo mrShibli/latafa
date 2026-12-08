@@ -5,15 +5,16 @@ namespace App\Filament\Resources\Pages;
 use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Pages\ListPages;
+use App\Filament\Resources\Pages\RelationManagers\SectionsRelationManager;
 use App\Filament\Resources\Pages\Schemas\PageForm;
 use App\Filament\Resources\Pages\Tables\PagesTable;
 use App\Models\Page;
+use App\Support\StaffAccess;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use App\Support\StaffAccess;
 
 class PageResource extends Resource
 {
@@ -45,7 +46,7 @@ class PageResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            SectionsRelationManager::class,
         ];
     }
 

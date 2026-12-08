@@ -18,9 +18,12 @@ class SectionCatalog
     /** Reusable blocks that can be added to About, Contact, Wholesale and new pages. */
     public const BLOCKS = ['text', 'image_text', 'banner', 'faq_list', 'call_to_action'];
 
+    /** Repeatable editorial and promotional blocks designed for the home page (and custom pages). */
+    public const HOME_BLOCKS = ['dual_banner', 'wide_banner', 'collection_grid', 'product_showcase', 'fabric_strip', 'brand_promises'];
+
     /** Page slugs with their own route and layout; any other slug is a custom page at /pages/{slug}. */
     public const SYSTEM_PAGES = [
-        'home' => ['hero', 'lookbook'],
+        'home' => ['hero', 'home_categories', 'lookbook'],
         'about' => ['manifesto', 'block_edit', 'block_craft', 'cta'],
         'faq' => ['items'],
         'contact' => ['intro'],
@@ -85,11 +88,367 @@ class SectionCatalog
                     'fade' => 1.2,
                 ],
             ],
+            'home_categories' => [
+                'label' => 'Home · Shop by Edit (Categories)',
+                'description' => 'Displays active categories marked "Show on home". Drag to choose where Categories appear on the home page.',
+                'fields' => [
+                    $eyebrow,
+                    $title,
+                    ['name' => 'subtitle', 'label' => 'Subtitle', 'kind' => 'textarea', 'bilingual' => true],
+                    ['name' => 'columns', 'label' => 'Desktop columns', 'kind' => 'select', 'options' => ['four' => '4 columns', 'three' => '3 columns']],
+                    $ctaLabel,
+                    $ctaUrl,
+                ],
+                'example' => [
+                    'eyebrow' => 'Curated Categories',
+                    'eyebrow_bn' => 'নির্বাচিত ক্যাটাগরি',
+                    'title' => 'Shop by Edit',
+                    'title_bn' => 'এডিট অনুযায়ী কিনুন',
+                    'subtitle' => 'Signature three-piece silhouettes designed for everyday grace and festive evenings.',
+                    'subtitle_bn' => 'প্রতিদিনের স্বাচ্ছন্দ্য ও উৎসবের সন্ধ্যার জন্য স্বতন্ত্র থ্রি-পিস সিলুয়েট।',
+                    'columns' => 'four',
+                ],
+            ],
+            'dual_banner' => [
+                'label' => 'Home · Dual Banner (2 Images)',
+                'description' => 'Two side-by-side promo or collection cards with titles, discount/status badges, and links to categories, edits, or products.',
+                'fields' => [
+                    $eyebrow,
+                    $title,
+                    ['name' => 'layout', 'label' => 'Width & spacing', 'kind' => 'select', 'options' => [
+                        'full_bleed' => 'Full width edge-to-edge (2 touching panels)',
+                        'contained' => 'Contained with spacing',
+                    ]],
+                    ['name' => 'aspect', 'label' => 'Image ratio', 'kind' => 'select', 'options' => [
+                        'portrait' => 'Portrait (4:5)',
+                        'square' => 'Square (1:1)',
+                        'landscape' => 'Landscape (4:3)',
+                    ]],
+                    [
+                        'name' => 'cards',
+                        'label' => 'Promo cards (2 recommended)',
+                        'kind' => 'list',
+                        'fields' => [
+                            ['name' => 'image', 'label' => 'Image', 'kind' => 'image', 'preset' => 'dual_split', 'help' => 'Best size: 1200×1500 px (4:5) or 1200×1200 px (1:1).'],
+                            ['name' => 'alt', 'label' => 'Image alt text', 'kind' => 'text', 'bilingual' => true],
+                            ['name' => 'badge', 'label' => 'Badge / offer tag', 'kind' => 'text', 'bilingual' => true, 'help' => 'e.g. NEW COLLECTION, 60% OFF, UPCOMING'],
+                            ['name' => 'badge_tone', 'label' => 'Badge colour', 'kind' => 'select', 'options' => [
+                                'dark' => 'Charcoal',
+                                'maroon' => 'Brand Maroon (Sale / Highlight)',
+                                'gold' => 'Antique Gold (New / Upcoming)',
+                                'light' => 'Ivory Light',
+                            ]],
+                            $title,
+                            ['name' => 'subtitle', 'label' => 'Subtitle', 'kind' => 'text', 'bilingual' => true],
+                            $ctaLabel,
+                            $ctaUrl,
+                            ['name' => 'text_position', 'label' => 'Text position', 'kind' => 'select', 'options' => [
+                                'bottom_left' => 'Bottom left',
+                                'bottom_center' => 'Bottom center',
+                                'center' => 'Center',
+                            ]],
+                        ],
+                    ],
+                ],
+                'example' => [
+                    'layout' => 'full_bleed',
+                    'aspect' => 'portrait',
+                    'cards' => [
+                        [
+                            'image' => '/images/lookbook/unstitched-lawn.webp',
+                            'alt' => 'Unstitched Signature Lawn',
+                            'badge' => 'New Collection',
+                            'badge_bn' => 'নতুন কালেকশন',
+                            'badge_tone' => 'gold',
+                            'title' => 'Signature Lawn 3-Piece',
+                            'title_bn' => 'সিগনেচার লন থ্রি-পিস',
+                            'subtitle' => 'Breathable digital prints for warm days',
+                            'subtitle_bn' => 'গরমের দিনের জন্য আরামদায়ক প্রিন্টেড লন',
+                            'cta_label' => 'Shop Lawn',
+                            'cta_label_bn' => 'লন দেখুন',
+                            'cta_url' => '/collections/unstitched-lawn',
+                            'text_position' => 'bottom_left',
+                        ],
+                        [
+                            'image' => '/images/lookbook/chiffon-luxe.webp',
+                            'alt' => 'Chiffon Luxe Festive Wear',
+                            'badge' => 'Festive Edit',
+                            'badge_bn' => 'ফেস্টিভ এডিট',
+                            'badge_tone' => 'dark',
+                            'title' => 'Chiffon Luxe',
+                            'title_bn' => 'শিফন লাক্স',
+                            'subtitle' => 'Hand-embellished evening silhouettes',
+                            'subtitle_bn' => 'সন্ধ্যার আয়োজনের জন্য হাতে কাজ করা শিফন',
+                            'cta_label' => 'Explore Chiffon',
+                            'cta_label_bn' => 'শিফন দেখুন',
+                            'cta_url' => '/collections/chiffon-luxe',
+                            'text_position' => 'bottom_left',
+                        ],
+                    ],
+                ],
+            ],
+            'wide_banner' => [
+                'label' => 'Home · Wide Slim Banner',
+                'description' => 'A wide, low-height panoramic strip for promotions (e.g. 60% discount), new arrivals, or upcoming collection teasers.',
+                'fields' => [
+                    ['name' => 'image', 'label' => 'Banner image (Desktop)', 'kind' => 'image', 'preset' => 'wide_banner', 'help' => 'Wide panoramic photo, e.g. 1920×720 px (21:9).'],
+                    ['name' => 'image_mobile', 'label' => 'Phone image (optional)', 'kind' => 'image', 'preset' => 'dual_split', 'help' => 'Optional portrait/4:5 image so mobile crops cleanly.'],
+                    ['name' => 'alt', 'label' => 'Image alt text', 'kind' => 'text', 'bilingual' => true],
+                    ['name' => 'width_mode', 'label' => 'Width', 'kind' => 'select', 'options' => [
+                        'contained' => 'Contained (max width with margins)',
+                        'full' => 'Full screen width',
+                    ]],
+                    ['name' => 'height', 'label' => 'Banner height', 'kind' => 'select', 'options' => [
+                        'compact' => 'Slim (low height)',
+                        'medium' => 'Medium',
+                        'tall' => 'Tall',
+                    ]],
+                    ['name' => 'alignment', 'label' => 'Text alignment', 'kind' => 'select', 'options' => [
+                        'left' => 'Left',
+                        'center' => 'Center',
+                        'right' => 'Right',
+                    ]],
+                    ['name' => 'overlay_strength', 'label' => 'Background scrim darkness', 'kind' => 'select', 'options' => [
+                        'medium' => 'Medium (balanced)',
+                        'soft' => 'Soft (bright photos)',
+                        'strong' => 'Strong (high contrast text)',
+                    ]],
+                    ['name' => 'badge', 'label' => 'Highlight badge (e.g. 60% OFF)', 'kind' => 'text', 'bilingual' => true],
+                    ['name' => 'badge_tone', 'label' => 'Badge colour', 'kind' => 'select', 'options' => [
+                        'maroon' => 'Brand Maroon (Sale / Offer)',
+                        'gold' => 'Antique Gold (Upcoming / New)',
+                        'dark' => 'Charcoal',
+                        'light' => 'Ivory Light',
+                    ]],
+                    $title,
+                    ['name' => 'subtitle', 'label' => 'Subtitle', 'kind' => 'textarea', 'bilingual' => true],
+                    $ctaLabel,
+                    $ctaUrl,
+                ],
+                'example' => [
+                    'image' => '/images/lookbook/festive-edit.webp',
+                    'alt' => 'Season End Sale up to 60% off',
+                    'width_mode' => 'contained',
+                    'height' => 'compact',
+                    'alignment' => 'left',
+                    'overlay_strength' => 'medium',
+                    'badge' => 'UP TO 60% OFF',
+                    'badge_bn' => 'সর্বোচ্চ ৬০% ছাড়',
+                    'badge_tone' => 'maroon',
+                    'title' => 'Season End Archive Sale',
+                    'title_bn' => 'সিজন এন্ড আর্কাইভ সেল',
+                    'subtitle' => 'Selected lawn, cambric, and festive three-piece suites at limited-time savings.',
+                    'subtitle_bn' => 'নির্বাচিত লন, ক্যামব্রিক ও ফেস্টিভ থ্রি-পিসে সীমিত সময়ের বিশেষ ছাড়।',
+                    'cta_label' => 'Shop the Sale',
+                    'cta_label_bn' => 'অফার দেখুন',
+                    'cta_url' => '/collections/festive-edit',
+                ],
+            ],
+            'collection_grid' => [
+                'label' => 'Home · Collections Grid',
+                'description' => 'Multi-image collections showcase (editorial 3-card mosaic or 2/3/4-column cards) with titles and direct links.',
+                'fields' => [
+                    $eyebrow,
+                    $title,
+                    ['name' => 'subtitle', 'label' => 'Subtitle', 'kind' => 'textarea', 'bilingual' => true],
+                    ['name' => 'layout', 'label' => 'Grid layout', 'kind' => 'select', 'options' => [
+                        'editorial_3' => 'Editorial 3 (1 large left + 2 stacked right)',
+                        'grid_3' => '3 Columns',
+                        'grid_4' => '4 Columns',
+                        'grid_2' => '2 Columns',
+                    ]],
+                    $ctaLabel,
+                    $ctaUrl,
+                    [
+                        'name' => 'items',
+                        'label' => 'Collection cards',
+                        'kind' => 'list',
+                        'fields' => [
+                            ['name' => 'image', 'label' => 'Image', 'kind' => 'image', 'preset' => 'editorial_portrait'],
+                            ['name' => 'alt', 'label' => 'Image alt text', 'kind' => 'text', 'bilingual' => true],
+                            ['name' => 'badge', 'label' => 'Badge / status', 'kind' => 'text', 'bilingual' => true, 'help' => 'e.g. New Collection, Upcoming, Up to 60% Off'],
+                            ['name' => 'badge_tone', 'label' => 'Badge colour', 'kind' => 'select', 'options' => [
+                                'dark' => 'Charcoal',
+                                'maroon' => 'Brand Maroon',
+                                'gold' => 'Antique Gold',
+                                'light' => 'Ivory Light',
+                            ]],
+                            $title,
+                            ['name' => 'subtitle', 'label' => 'Subtitle', 'kind' => 'text', 'bilingual' => true],
+                            $ctaLabel,
+                            $ctaUrl,
+                        ],
+                    ],
+                ],
+                'example' => [
+                    'eyebrow' => 'Collections',
+                    'eyebrow_bn' => 'কালেকশনস',
+                    'title' => 'The Season Edits',
+                    'title_bn' => 'সিজনের বিশেষ কালেকশন',
+                    'layout' => 'editorial_3',
+                    'items' => [
+                        [
+                            'image' => '/images/lookbook/lookbook-1.webp',
+                            'badge' => 'New Collection',
+                            'badge_bn' => 'নতুন কালেকশন',
+                            'badge_tone' => 'gold',
+                            'title' => 'Eid Festive Edit',
+                            'title_bn' => 'ঈদ ফেস্টিভ এডিট',
+                            'subtitle' => 'Organza & embroidered chiffon 3-piece sets',
+                            'subtitle_bn' => 'অর্গানজা ও এমব্রয়ডারি করা শিফন থ্রি-পিস',
+                            'cta_label' => 'Explore',
+                            'cta_label_bn' => 'দেখুন',
+                            'cta_url' => '/collections/festive-edit',
+                        ],
+                        [
+                            'image' => '/images/lookbook/lookbook-2.webp',
+                            'badge' => 'Upcoming',
+                            'badge_bn' => 'আপকামিং',
+                            'badge_tone' => 'dark',
+                            'title' => 'Winter Velvet Preview',
+                            'title_bn' => 'উইন্টার ভেলভেট প্রিভিউ',
+                            'subtitle' => 'Arriving next week · Reserve alerts open',
+                            'subtitle_bn' => 'আগামী সপ্তাহে আসছে',
+                            'cta_label' => 'Preview',
+                            'cta_label_bn' => 'প্রিভিউ',
+                            'cta_url' => '/collections/ready-to-wear',
+                        ],
+                        [
+                            'image' => '/images/lookbook/lookbook-3.webp',
+                            'badge' => '60% Off',
+                            'badge_bn' => '৬০% ছাড়',
+                            'badge_tone' => 'maroon',
+                            'title' => 'Past Season Archive',
+                            'title_bn' => 'আর্কাইভ ক্লিয়ারেন্স',
+                            'subtitle' => 'Limited sizes remaining',
+                            'subtitle_bn' => 'সীমিত স্টক বাকি',
+                            'cta_label' => 'Shop Archive',
+                            'cta_label_bn' => 'দেখুন',
+                            'cta_url' => '/collections/unstitched-lawn',
+                        ],
+                    ],
+                ],
+            ],
+            'product_showcase' => [
+                'label' => 'Home · Product Showcase Row',
+                'description' => 'Display products filtered by Sale/Discount, Upcoming, New Arrivals, Best Sellers, or a specific Category or Edit.',
+                'fields' => [
+                    $eyebrow,
+                    $title,
+                    ['name' => 'subtitle', 'label' => 'Subtitle', 'kind' => 'textarea', 'bilingual' => true],
+                    ['name' => 'source', 'label' => 'Which products to show', 'kind' => 'select', 'options' => [
+                        'latest' => 'Latest Products',
+                        'new' => 'New Arrivals (marked New)',
+                        'bestseller' => 'Best Sellers (marked Bestseller)',
+                        'featured' => 'Featured Pieces (marked Featured)',
+                        'on_sale' => 'On Sale (Compare-at price higher than selling price)',
+                        'upcoming' => 'Upcoming / Coming Soon',
+                        'category' => 'Specific Category',
+                        'collection' => 'Specific Edit / Collection',
+                    ]],
+                    ['name' => 'category_slug', 'label' => 'Choose Category', 'kind' => 'entity_select', 'entity' => 'category', 'requires_value' => ['source', 'category']],
+                    ['name' => 'collection_slug', 'label' => 'Choose Edit / Collection', 'kind' => 'entity_select', 'entity' => 'collection', 'requires_value' => ['source', 'collection']],
+                    ['name' => 'limit', 'label' => 'Number of products (2–12)', 'kind' => 'number', 'help' => 'Default 4. Shows 4 per row on desktop.'],
+                    ['name' => 'mobile_layout', 'label' => 'Mobile layout', 'kind' => 'select', 'options' => [
+                        'scroll' => 'Horizontal swipe carousel (saves vertical space)',
+                        'grid' => '2-column grid',
+                    ]],
+                    $ctaLabel,
+                    $ctaUrl,
+                ],
+                'example' => [
+                    'eyebrow' => 'New Arrivals',
+                    'eyebrow_bn' => 'নতুন কালেকশন',
+                    'title' => 'Just Landed',
+                    'title_bn' => 'সদ্য আসা থ্রি-পিস',
+                    'subtitle' => 'Freshly tailored unstitched and pret pieces from our Dhaka studio.',
+                    'subtitle_bn' => 'ঢাকা স্টুডিও থেকে সদ্য আসা আনস্টিচড ও রেডি-টু-ওয়্যার পিস।',
+                    'source' => 'latest',
+                    'limit' => 4,
+                    'mobile_layout' => 'scroll',
+                    'cta_label' => 'View All',
+                    'cta_label_bn' => 'সব দেখুন',
+                    'cta_url' => '/search',
+                ],
+            ],
+            'fabric_strip' => [
+                'label' => 'Home · Shop by Fabric',
+                'description' => 'Browse strip highlighting signature three-piece fabrics (Lawn, Chiffon, Silk, Organza) with direct filter links.',
+                'fields' => [
+                    $eyebrow,
+                    $title,
+                    ['name' => 'subtitle', 'label' => 'Subtitle', 'kind' => 'textarea', 'bilingual' => true],
+                    [
+                        'name' => 'items',
+                        'label' => 'Fabric tiles',
+                        'kind' => 'list',
+                        'fields' => [
+                            ['name' => 'image', 'label' => 'Fabric image', 'kind' => 'image', 'preset' => 'square'],
+                            ['name' => 'alt', 'label' => 'Image alt text', 'kind' => 'text', 'bilingual' => true],
+                            $title,
+                            ['name' => 'subtitle', 'label' => 'Short note', 'kind' => 'text', 'bilingual' => true],
+                            $ctaUrl,
+                        ],
+                    ],
+                ],
+                'example' => [
+                    'eyebrow' => 'Textile & Craft',
+                    'eyebrow_bn' => 'ফ্যাব্রিক ও কারুকাজ',
+                    'title' => 'Shop by Fabric',
+                    'title_bn' => 'ফ্যাব্রিক অনুযায়ী বাছাই করুন',
+                    'items' => [
+                        ['image' => '/images/lookbook/unstitched-lawn.webp', 'title' => 'Premium Lawn', 'title_bn' => 'প্রিমিয়াম লন', 'subtitle' => 'Breathable summer drape', 'subtitle_bn' => 'গরমের আরামদায়ক লন', 'cta_url' => '/search?fabric=Premium+Lawn'],
+                        ['image' => '/images/lookbook/chiffon-luxe.webp', 'title' => 'Pure Chiffon', 'title_bn' => 'পিওর শিফন', 'subtitle' => 'Fluid evening layers', 'subtitle_bn' => 'উৎসবের জন্য উপযোগী', 'cta_url' => '/search?fabric=Pure+Chiffon'],
+                    ],
+                ],
+            ],
+            'brand_promises' => [
+                'label' => 'Home · Brand Assurance Strip',
+                'description' => 'A subtle 3 or 4 column trust strip (fabric check, COD across Bangladesh, easy exchange, concierge).',
+                'fields' => [
+                    $eyebrow,
+                    $title,
+                    [
+                        'name' => 'items',
+                        'label' => 'Assurance items (3–4 recommended)',
+                        'kind' => 'list',
+                        'fields' => [
+                            ['name' => 'icon', 'label' => 'Icon', 'kind' => 'select', 'options' => [
+                                'sparkles' => 'Craft & Fabric',
+                                'truck' => 'Nationwide Delivery / COD',
+                                'shield' => 'Quality & Exchange',
+                                'chat' => 'WhatsApp Concierge',
+                            ]],
+                            $title,
+                            ['name' => 'body', 'label' => 'Short description', 'kind' => 'text', 'bilingual' => true],
+                        ],
+                    ],
+                ],
+                'example' => [
+                    'items' => [
+                        ['icon' => 'sparkles', 'title' => 'Checked Before Dispatch', 'title_bn' => 'যাচাইকৃত ফ্যাব্রিক ও ফিনিশ', 'body' => 'Every stitch, weave, and dupatta verified by hand.', 'body_bn' => 'প্রতিটি থ্রি-পিস ও ওড়নার মান হাতে যাচাই করা।'],
+                        ['icon' => 'truck', 'title' => 'Cash on Delivery', 'title_bn' => 'সারা দেশে ক্যাশ অন ডেলিভারি', 'body' => 'Fast doorstep delivery across all 64 districts.', 'body_bn' => '৬৪ জেলায় দ্রুত হোম ডেলিভারি।'],
+                        ['icon' => 'shield', 'title' => '7-Day Easy Exchange', 'title_bn' => '৭ দিনে সহজ এক্সচেঞ্জ', 'body' => 'Hassle-free size or piece exchange on unused items.', 'body_bn' => 'অব্যবহৃত পণ্যে সহজ সাইজ ও পিস এক্সচেঞ্জ।'],
+                        ['icon' => 'chat', 'title' => 'Atelier Concierge', 'title_bn' => 'ড্রেপ ভিডিও ও কনসিয়ার্জ', 'body' => 'Ask for fabric drape videos and sizing help anytime.', 'body_bn' => 'কেনার আগে কাপড়ের ভিডিও ও সাইজ সহায়তা।'],
+                    ],
+                ],
+            ],
             'lookbook' => [
-                'label' => 'Home · Featured pieces heading',
-                'description' => 'The heading above the featured products grid on the home page.',
-                'fields' => [$title],
-                'example' => ['title' => 'Featured pieces', 'title_bn' => 'নির্বাচিত পিস'],
+                'label' => 'Home · Featured pieces grid',
+                'description' => 'The main product grid on the home page. Drag to reorder where it appears.',
+                'fields' => [
+                    $eyebrow,
+                    $title,
+                    ['name' => 'subtitle', 'label' => 'Subtitle', 'kind' => 'textarea', 'bilingual' => true],
+                    $ctaLabel,
+                    $ctaUrl,
+                ],
+                'example' => [
+                    'eyebrow' => 'Best Sellers',
+                    'eyebrow_bn' => 'বেস্ট সেলার',
+                    'title' => 'Featured pieces',
+                    'title_bn' => 'নির্বাচিত পিস',
+                ],
             ],
             'manifesto' => [
                 'label' => 'About · Opening statement',
@@ -202,7 +561,7 @@ class SectionCatalog
 
     public static function isBlock(?string $type): bool
     {
-        return in_array($type, self::BLOCKS, true);
+        return in_array($type, [...self::BLOCKS, ...self::HOME_BLOCKS], true);
     }
 
     public static function isSystemPage(string $slug): bool
@@ -223,6 +582,16 @@ class SectionCatalog
             return ['body'];
         }
 
+        if ($slug === 'home') {
+            return [
+                'hero',
+                ...self::HOME_BLOCKS,
+                'home_categories',
+                'lookbook',
+                ...self::BLOCKS,
+            ];
+        }
+
         if (array_key_exists($slug, self::SYSTEM_PAGES)) {
             return [
                 ...self::SYSTEM_PAGES[$slug],
@@ -230,7 +599,7 @@ class SectionCatalog
             ];
         }
 
-        return self::BLOCKS;
+        return [...self::BLOCKS, ...self::HOME_BLOCKS];
     }
 
     /**

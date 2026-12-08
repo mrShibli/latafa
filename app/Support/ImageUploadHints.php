@@ -79,6 +79,21 @@ class ImageUploadHints
         return 'Best size: 1600×900 px · Ratio 16:9. Any image is cropped to fit this landscape preview box.';
     }
 
+    public static function dualSplit(): string
+    {
+        return 'Best size: 1200×1500 px (4:5 portrait) or 1200×1200 px (1:1). Use the crop editor if needed.';
+    }
+
+    public static function wideBanner(): string
+    {
+        return 'Wide slim banner. Best size: 1920×720 px (21:9 or 16:6). Add a mobile image for clean phone framing.';
+    }
+
+    public static function editorialPortrait(): string
+    {
+        return 'Editorial card image. Best size: 900×1200 px (3:4 portrait).';
+    }
+
     public static function homeHeroJson(): string
     {
         return 'JSON object. Home hero example: {"eyebrow":"…","title":"Latafa","subtitle":"…","cta_label":"Explore","cta_url":"/collections/festive-edit","image":"/storage/…/hero.webp"}. Hero image best size: 1920×1080 px · Ratio 16:9.';

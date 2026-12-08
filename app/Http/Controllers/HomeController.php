@@ -5,12 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Page;
 use App\Models\Product;
+use App\Support\HomeSectionResolver;
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
     public function index(): View
     {
+        $page = Page::findBySlug('home');
+
         $categories = Category::query()
             ->active()
             ->where('show_on_home', true)
@@ -27,7 +30,8 @@ class HomeController extends Controller
         return view('pages.home', [
             'categories' => $categories,
             'products' => $products,
-            'page' => Page::findBySlug('home'),
+            'page' => $page,
+            'showcaseProducts' => HomeSectionResolver::showcasesForPage($page),
         ]);
     }
 }
